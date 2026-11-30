@@ -78,6 +78,23 @@
     }
     .nav-btn.active .badge-count { background: rgba(255,255,255,0.22); color: #fff; }
 
+    .header-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reload-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid #99f6e4; background: var(--primary-soft); color: var(--primary-dark);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .reload-btn:hover:not(:disabled) { background: #ccfbf1; border-color: var(--primary); }
+    .reload-btn:active:not(:disabled) { transform: scale(0.97); }
+    .reload-btn:disabled { opacity: 0.7; cursor: wait; }
+    .reload-icon { display: inline-block; font-size: 14px; line-height: 1; }
+    .reload-btn.loading .reload-icon { animation: spin360 0.7s linear infinite; }
+    @keyframes spin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     .status-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
@@ -296,9 +313,15 @@
         <button type="button" class="nav-btn" data-tab="settings">Kết nối</button>
       </nav>
 
-      <div id="syncStatusBadge" class="status-pill">
-        <span class="dot"></span>
-        <span>Chế độ Demo</span>
+      <div class="header-actions">
+        <button type="button" id="quickReloadBtn" class="reload-btn" title="Lấy dữ liệu mới nhất tức thì từ Google Sheet (Alt+R) • Giữ Shift + Click để quét luôn Google Calendar">
+          <span class="reload-icon" id="quickReloadIcon">↻</span>
+          <span id="quickReloadLabel">Làm mới</span>
+        </button>
+        <div id="syncStatusBadge" class="status-pill">
+          <span class="dot"></span>
+          <span>Chế độ Demo</span>
+        </div>
       </div>
     </div>
   </header>
@@ -950,35 +973,98 @@
       renderAll();
     }
 
-    async function syncFromApi() {
-      if (hasGasBridge()) {
-        try {
-          const json = await runGas('apiGetDashboardData');
-          if (json && json.status === 'ok' && json.data) {
-            applyServerDashboardData(json.data);
-            showToast('Đã đồng bộ trực tiếp dữ liệu từ Google Sheet!', 'ok');
-          }
-        } catch (err) {
-          showToast('Lỗi đọc Google Sheet: ' + (err.message || err), 'err');
-        }
+    let isReloading = false;
+    let lastSyncedClock = '';
+
+    async function syncFromApi(options = {}) {
+      if (isReloading) return;
+      const forceFresh = Boolean(options.forceFresh);
+      const syncCalendar = Boolean(options.syncCalendar);
+      const silent = Boolean(options.silent);
+
+      if (!hasGasBridge() && !state.apiUrl) {
         updateSyncBadge();
+        if (forceFresh) {
+          showToast('Đang ở Chế độ Demo cục bộ. Hãy mở từ link Apps Script Web App hoặc nhập URL ở tab Kết nối.', 'warn');
+        }
         return;
       }
-      if (!state.apiUrl) { updateSyncBadge(); return; }
+
+      isReloading = true;
+      const reloadBtn = document.getElementById('quickReloadBtn');
+      const reloadLbl = document.getElementById('quickReloadLabel');
+      if (reloadBtn) reloadBtn.classList.add('loading');
+      if (reloadBtn) reloadBtn.disabled = true;
+      if (reloadLbl) reloadLbl.textContent = syncCalendar ? 'Đang quét Lịch...' : 'Đang tải...';
+
+      const clientStart = performance.now();
       try {
+        if (hasGasBridge()) {
+          const fnName = forceFresh ? 'apiQuickReload' : 'apiGetDashboardData';
+          const json = forceFresh
+            ? await runGas('apiQuickReload', { syncCalendar })
+            : await runGas('apiGetDashboardData');
+
+          if (json && json.status === 'ok' && json.data) {
+            applyServerDashboardData(json.data);
+            const totalMs = Math.round(performance.now() - clientStart);
+            const srvMs = typeof json.elapsedMs === 'number' ? `${json.elapsedMs}ms Sheet / ${totalMs}ms` : `${totalMs}ms`;
+            lastSyncedClock = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            updateSyncBadge();
+            if (!silent) {
+              if (syncCalendar && json.sync && json.sync.addedCount > 0) {
+                showToast(`⚡ Đã làm mới & cộng ${json.sync.addedCount} buổi từ Lịch (+${formatVND(json.sync.addedTotalAmount)}) (${srvMs})`, 'ok');
+              } else {
+                showToast(`⚡ Đã lấy dữ liệu mới nhất (${srvMs})`, 'ok');
+              }
+            }
+          }
+          return;
+        }
+
+        if (syncCalendar) {
+          const res = await postToApi({ action: 'reload', syncCalendar: true });
+          if (res && res.status === 'ok' && res.data) {
+            applyServerDashboardData(res.data);
+            const totalMs = Math.round(performance.now() - clientStart);
+            lastSyncedClock = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            updateSyncBadge();
+            if (!silent) showToast(`⚡ Đã làm mới dữ liệu & Lịch (${totalMs}ms)!`, 'ok');
+            return;
+          }
+        }
+
         const url = new URL(state.apiUrl);
-        url.searchParams.set('action', 'data');
+        url.searchParams.set('action', forceFresh ? 'reload' : 'data');
+        if (forceFresh) url.searchParams.set('fresh', '1');
+        url.searchParams.set('_t', String(Date.now()));
         if (state.apiKey) url.searchParams.set('key', state.apiKey);
-        const res = await fetch(url.toString());
+
+        const res = await fetch(url.toString(), { cache: 'no-store' });
         const json = await res.json();
         if (json.status === 'ok' && json.data) {
           applyServerDashboardData(json.data);
-          showToast('Đã đồng bộ từ Apps Script API!', 'ok');
+          const totalMs = Math.round(performance.now() - clientStart);
+          lastSyncedClock = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateSyncBadge();
+          if (!silent) showToast(`⚡ Đã lấy dữ liệu mới nhất (${totalMs}ms)!`, 'ok');
         }
       } catch (err) {
-        showToast('Không kết nối được API URL, đang dùng dữ liệu cục bộ.', 'warn');
+        showToast(
+          hasGasBridge()
+            ? 'Lỗi đọc Google Sheet: ' + (err.message || err)
+            : 'Không kết nối được API URL, đang dùng dữ liệu cục bộ.',
+          hasGasBridge() ? 'err' : 'warn'
+        );
+      } finally {
+        isReloading = false;
+        if (reloadBtn) {
+          reloadBtn.classList.remove('loading');
+          reloadBtn.disabled = false;
+        }
+        if (reloadLbl) reloadLbl.textContent = 'Làm mới';
+        updateSyncBadge();
       }
-      updateSyncBadge();
     }
 
     async function postToApi(payload) {
@@ -1060,12 +1146,13 @@
 
     function updateSyncBadge() {
       const el = document.getElementById('syncStatusBadge');
+      const timeSuffix = lastSyncedClock ? ` • ${lastSyncedClock}` : '';
       if (hasGasBridge()) {
         el.className = 'status-pill connected';
-        el.innerHTML = '<span class="dot"></span><span>Nối trực tiếp Sheet &amp; Lịch</span>';
+        el.innerHTML = `<span class="dot"></span><span>Trực tiếp Sheet${timeSuffix}</span>`;
       } else if (state.apiUrl) {
         el.className = 'status-pill connected';
-        el.innerHTML = '<span class="dot"></span><span>Đã nối Sheet &amp; Lịch API</span>';
+        el.innerHTML = `<span class="dot"></span><span>Đã nối API${timeSuffix}</span>`;
       } else {
         el.className = 'status-pill';
         el.innerHTML = '<span class="dot"></span><span>Chế độ Demo</span>';
@@ -1565,6 +1652,16 @@
       document.getElementById('goToEventsBtn').addEventListener('click', () => switchTab('events'));
       document.getElementById('viewBudgetAlertBtn').addEventListener('click', () => switchTab('budgets'));
       document.getElementById('dashboardMonthSelect').addEventListener('change', e => { state.selectedMonth = e.target.value; renderAll(); });
+
+      document.getElementById('quickReloadBtn').addEventListener('click', e => {
+        syncFromApi({ forceFresh: true, syncCalendar: Boolean(e.shiftKey) });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          syncFromApi({ forceFresh: true, syncCalendar: Boolean(e.shiftKey) });
+        }
+      });
 
       document.getElementById('dashSyncCalendarBtn').addEventListener('click', () => runCalendarSync(true));
       document.getElementById('runCalSyncBtn').addEventListener('click', () => runCalendarSync(false));

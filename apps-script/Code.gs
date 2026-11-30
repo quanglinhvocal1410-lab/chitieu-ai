@@ -24,6 +24,28 @@ const SHEET_NAMES = {
 };
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
+const VN_OFFSET_MS = 7 * 3600000;
+const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_FAST_V1';
+
+function fastDateVN_(val) {
+  if (val && typeof val.getTime === 'function') {
+    return new Date(val.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+  }
+  return String(val || '').substring(0, 10);
+}
+
+function fastDateTimeVN_(val) {
+  if (val && typeof val.getTime === 'function') {
+    return new Date(val.getTime() + VN_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19);
+  }
+  return String(val || '');
+}
+
+function invalidateDashboardCache_() {
+  try {
+    CacheService.getScriptCache().remove(DASHBOARD_CACHE_KEY);
+  } catch (e) {}
+}
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -90,13 +112,18 @@ function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
   const action = params.action || '';
 
-  if (action === 'data' || action === 'get_all') {
+  if (action === 'data' || action === 'get_all' || action === 'reload') {
     if (!verifyApiKey_(params.key)) {
       return jsonResponse_({ status: 'error', message: 'Sai mã bảo mật API (ApiSecretKey).' });
     }
+    const t0 = Date.now();
+    const skipCache = action === 'reload' || params.fresh === '1' || params.fresh === 'true';
+    const data = getFullDashboardData_({ skipCache: skipCache });
     return jsonResponse_({
       status: 'ok',
-      data: getFullDashboardData_()
+      elapsedMs: Date.now() - t0,
+      serverTime: fastDateTimeVN_(new Date()),
+      data: data
     });
   }
 
@@ -182,12 +209,28 @@ function doPost(e) {
       return jsonResponse_({ status: doneRes.ok ? 'ok' : 'not_found', ...doneRes });
     }
 
+    if (action === 'reload') {
+      const t0 = Date.now();
+      let sync = null;
+      if (payload.syncCalendar === true) {
+        sync = syncCalendarIncome_(payload);
+      }
+      const data = getFullDashboardData_({ skipCache: true });
+      return jsonResponse_({
+        status: 'ok',
+        elapsedMs: Date.now() - t0,
+        serverTime: fastDateTimeVN_(new Date()),
+        sync: sync,
+        data: data
+      });
+    }
+
     if (action === 'sync_calendar') {
       const sync = syncCalendarIncome_(payload);
       return jsonResponse_({
         status: 'ok',
         sync: sync,
-        data: getFullDashboardData_()
+        data: getFullDashboardData_({ skipCache: true })
       });
     }
 
@@ -263,6 +306,7 @@ function addTransaction_(payload) {
   ]]);
 
   SpreadsheetApp.flush();
+  invalidateDashboardCache_();
 
   const monthKey = tx.date.substring(0, 7);
   ensureMonthRowExists_(monthKey);
@@ -285,6 +329,7 @@ function deleteTransaction_(id) {
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
+      invalidateDashboardCache_();
       return true;
     }
   }
@@ -455,6 +500,7 @@ function syncCalendarManual() {
 }
 
 function onSheetChangeTrigger() {
+  invalidateDashboardCache_();
   const monthKey = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM');
   checkBudgetAndAlert_(null, monthKey, null, false);
 }
@@ -762,13 +808,33 @@ function sendWeeklyReport() {
  * ============================================================================
  */
 
-function getFullDashboardData_() {
-  return {
-    transactions: getTransactions_(),
-    events: getAllEvents_(),
-    budgets: getBudgets_(),
-    config: getConfig_()
+function getFullDashboardData_(options) {
+  const skipCache = Boolean(options && options.skipCache);
+  const cache = CacheService.getScriptCache();
+
+  if (!skipCache) {
+    try {
+      const cached = cache.get(DASHBOARD_CACHE_KEY);
+      if (cached) return JSON.parse(cached);
+    } catch (e) {}
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const snapshot = {
+    transactions: getTransactions_(ss),
+    events: getAllEvents_(ss),
+    budgets: getBudgets_(ss),
+    config: getConfig_(ss)
   };
+
+  try {
+    const raw = JSON.stringify(snapshot);
+    if (raw.length < 95000) {
+      cache.put(DASHBOARD_CACHE_KEY, raw, 120);
+    }
+  } catch (e) {}
+
+  return snapshot;
 }
 
 function ensureEventsSheet_() {
@@ -805,21 +871,25 @@ function inferEventCategory_(name, type, note) {
   return 'Khác';
 }
 
-function getAllEvents_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.EVENTS);
+function getAllEvents_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.EVENTS);
   if (!sheet) return [];
-  const values = sheet.getDataRange().getValues();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const colCount = Math.min(Math.max(sheet.getLastColumn(), 7), 8);
+  const values = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
   const list = [];
-  for (let i = 1; i < values.length; i++) {
+  for (let i = 0; i < values.length; i++) {
     const r = values[i];
     if (!r[1] && !r[2]) continue;
-    const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
+    const dateVal = fastDateVN_(r[1]);
     const name = String(r[2] || '');
     const type = String(r[3] || 'Sự kiện chung');
     const note = String(r[6] || '');
     const category = String(r[7] || '').trim() || inferEventCategory_(name, type, note);
     list.push({
-      id: String(r[0] || ('SK-' + i)),
+      id: String(r[0] || ('SK-' + (i + 1))),
       date: dateVal,
       name: name,
       type: type,
@@ -886,6 +956,7 @@ function addEvent_(payload) {
     note,
     category
   ]]);
+  invalidateDashboardCache_();
 
   return {
     id: id,
@@ -914,7 +985,7 @@ function completeEventAndRecord_(payload) {
     if (String(values[i][0]) === id) {
       foundRow = i + 1;
       const r = values[i];
-      const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
+      const dateVal = fastDateVN_(r[1]);
       const name = String(r[2] || '');
       const type = String(r[3] || 'Sự kiện chung');
       const note = String(r[6] || '');
@@ -934,6 +1005,7 @@ function completeEventAndRecord_(payload) {
 
   if (foundRow === -1 || !ev) return { ok: false };
   sheet.getRange(foundRow, 6).setValue('Đã hoàn thành');
+  invalidateDashboardCache_();
 
   let txResult = null;
   if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
@@ -968,6 +1040,7 @@ function updateEventStatus_(id, status) {
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.getRange(i + 1, 6).setValue(status || 'Đã hoàn thành');
+      invalidateDashboardCache_();
       return true;
     }
   }
@@ -981,25 +1054,30 @@ function deleteEvent_(id) {
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
+      invalidateDashboardCache_();
       return true;
     }
   }
   return false;
 }
 
-function getTransactions_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.TRANSACTIONS);
-  const values = sheet.getDataRange().getValues();
+function getTransactions_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.TRANSACTIONS);
+  if (!sheet) return [];
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
   const list = [];
-  for (let i = 1; i < values.length; i++) {
+  for (let i = 0; i < values.length; i++) {
     const r = values[i];
     if (!r[0] && !r[6]) continue;
-    const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
-    const monthVal = r[3] ? String(r[3]) : dateVal.substring(0, 7);
+    const dateVal = fastDateVN_(r[1]);
+    const monthVal = r[3] ? String(r[3]).substring(0, 7) : dateVal.substring(0, 7);
     list.push({
       id: String(r[0]),
       date: dateVal,
-      recordedAt: r[2] instanceof Date ? Utilities.formatDate(r[2], TIMEZONE, 'yyyy-MM-dd HH:mm:ss') : String(r[2]),
+      recordedAt: fastDateTimeVN_(r[2]),
       month: monthVal,
       type: String(r[4] || 'Chi tiêu'),
       category: String(r[5] || 'Khác'),
@@ -1031,7 +1109,7 @@ function getUpcomingEvents_(fromDateStr, toDateStr) {
   for (let i = 1; i < values.length; i++) {
     const r = values[i];
     if (!r[1] && !r[2]) continue;
-    const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
+    const dateVal = fastDateVN_(r[1]);
     const status = String(r[5] || 'Sắp diễn ra');
     if (status === 'Đã hủy') continue;
     if (dateVal >= fromDateStr && dateVal <= toDateStr) {
@@ -1053,11 +1131,15 @@ function getUpcomingEvents_(fromDateStr, toDateStr) {
   return list.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-function getBudgets_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.BUDGETS);
-  const values = sheet.getDataRange().getValues();
+function getBudgets_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.BUDGETS);
+  if (!sheet) return [];
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 1, lastRow - 1, 3).getValues();
   const list = [];
-  for (let i = 1; i < values.length; i++) {
+  for (let i = 0; i < values.length; i++) {
     const r = values[i];
     const cat = String(r[0] || '').trim();
     if (!cat || cat.toUpperCase().includes('TỔNG')) continue;
@@ -1070,11 +1152,15 @@ function getBudgets_() {
   return list;
 }
 
-function getConfig_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.CONFIG);
-  const values = sheet.getDataRange().getValues();
+function getConfig_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+  if (!sheet) return {};
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return {};
+  const values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
   const cfg = {};
-  for (let i = 1; i < values.length; i++) {
+  for (let i = 0; i < values.length; i++) {
     if (values[i][0]) cfg[String(values[i][0]).trim()] = values[i][1];
   }
   return cfg;
@@ -1133,7 +1219,25 @@ function formatShortVND_(num) {
  * ============================================================================
  */
 function apiGetDashboardData() {
-  return { status: 'ok', data: getFullDashboardData_() };
+  const t0 = Date.now();
+  const data = getFullDashboardData_({ skipCache: false });
+  return { status: 'ok', elapsedMs: Date.now() - t0, serverTime: fastDateTimeVN_(new Date()), data: data };
+}
+function apiQuickReload(options) {
+  const t0 = Date.now();
+  const opts = options || {};
+  let sync = null;
+  if (opts.syncCalendar === true) {
+    sync = syncCalendarIncome_(opts);
+  }
+  const data = getFullDashboardData_({ skipCache: true });
+  return {
+    status: 'ok',
+    elapsedMs: Date.now() - t0,
+    serverTime: fastDateTimeVN_(new Date()),
+    sync: sync,
+    data: data
+  };
 }
 function apiAddTransaction(payload) {
   return { status: 'ok', ...addTransaction_(payload) };
@@ -1146,7 +1250,7 @@ function apiAddEvent(payload) {
 }
 function apiCompleteEvent(id) {
   const res = completeEventAndRecord_({ id: id });
-  return { status: res.ok ? 'ok' : 'not_found', ...res, data: getFullDashboardData_() };
+  return { status: res.ok ? 'ok' : 'not_found', ...res, data: getFullDashboardData_({ skipCache: true }) };
 }
 function apiUpdateEventStatus(id, status) {
   return { status: updateEventStatus_(id, status) ? 'ok' : 'not_found', id: id };
@@ -1156,6 +1260,7 @@ function apiDeleteEvent(id) {
 }
 function apiUpdateBudgets(budgets, totalLimit) {
   updateBudgets_(budgets || [], totalLimit);
+  invalidateDashboardCache_();
   return { status: 'ok', message: 'Đã cập nhật hạn mức.' };
 }
 function apiSendWeeklyReport() {
@@ -1164,7 +1269,7 @@ function apiSendWeeklyReport() {
 }
 function apiSyncCalendar(options) {
   const sync = syncCalendarIncome_(options || {});
-  return { status: sync.ok ? 'ok' : 'error', sync: sync, data: getFullDashboardData_() };
+  return { status: sync.ok ? 'ok' : 'error', sync: sync, data: getFullDashboardData_({ skipCache: true }) };
 }
 
 /**
@@ -1559,6 +1664,7 @@ function syncCalendarIncome_(options) {
     }
 
     SpreadsheetApp.flush();
+    invalidateDashboardCache_();
     summary.ok = true;
   } catch (err) {
     summary.ok = false;
