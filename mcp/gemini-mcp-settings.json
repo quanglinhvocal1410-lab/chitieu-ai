@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "chitieu-ai": {
+      "command": "node",
+      "args": [
+        "/duong/dan/toi/chitieu-mcp-server.mjs"
+      ],
+      "env": {
+        "APPS_SCRIPT_URL": "https://script.google.com/macros/s/DAN_WEB_APP_URL_CUA_BAN/exec",
+        "APPS_SCRIPT_KEY": ""
+      }
+    }
+  }
+}
