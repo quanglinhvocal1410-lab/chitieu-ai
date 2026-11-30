@@ -28,7 +28,9 @@ const TIMEZONE = 'Asia/Ho_Chi_Minh';
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('💰 Quản Lý Chi Tiêu')
-    .addItem('⚙️ Cài đặt lịch tự động (Cảnh báo 15 phút + Báo cáo tuần)', 'setupTriggers')
+    .addItem('🔄 Đồng bộ Lịch & Cộng thu nhập Đi hát / Đi dạy ngay', 'syncCalendarManual')
+    .addSeparator()
+    .addItem('⚙️ Cài đặt lịch tự động (Đồng bộ Lịch + Cảnh báo 15p + Báo cáo tuần)', 'setupTriggers')
     .addItem('🚨 Kiểm tra hạn mức tháng này ngay', 'checkAllBudgetsManual')
     .addItem('📧 Gửi thử Báo cáo tuần & Sự kiện tuần tới ngay', 'sendWeeklyReport')
     .addToUi();
@@ -42,6 +44,13 @@ function setupTriggers() {
       ScriptApp.deleteTrigger(t);
     }
   });
+
+  // Kích hoạt xin quyền Google Calendar ngay khi chạy setupTriggers lần đầu
+  try {
+    getTargetCalendar_().getName();
+  } catch (calErr) {
+    Logger.log('Calendar auth check: ' + calErr);
+  }
 
   ScriptApp.newTrigger('checkBudgetsScheduled')
     .timeBased()
@@ -62,8 +71,9 @@ function setupTriggers() {
   try {
     SpreadsheetApp.getUi().alert(
       '✅ Đã cài đặt tự động thành công!\n' +
+      '- Tự động đồng bộ Google Calendar & cộng thu nhập Đi hát / Đi dạy mỗi 15 phút.\n' +
       '- Tự động rà soát hạn mức mỗi 15 phút và gửi email cảnh báo nếu vượt mức.\n' +
-      '- Tự động gửi Báo cáo tuần + So sánh tháng + Sự kiện tuần tới vào 20:00 Chủ Nhật.'
+      '- Tự động gửi Báo cáo tuần + So sánh tháng + Dự báo lịch Đi hát / Đi dạy vào 20:00 Chủ Nhật.'
     );
   } catch (e) {
     Logger.log('Triggers installed successfully.');
@@ -86,6 +96,21 @@ function doGet(e) {
     }
     return jsonResponse_({
       status: 'ok',
+      data: getFullDashboardData_()
+    });
+  }
+
+  if (action === 'sync_calendar') {
+    if (!verifyApiKey_(params.key)) {
+      return jsonResponse_({ status: 'error', message: 'Sai mã bảo mật API.' });
+    }
+    const sync = syncCalendarIncome_({
+      autoMode: false,
+      forceIncludeToday: params.includeToday === '1' || params.includeToday === 'true'
+    });
+    return jsonResponse_({
+      status: 'ok',
+      sync: sync,
       data: getFullDashboardData_()
     });
   }
@@ -150,6 +175,20 @@ function doPost(e) {
     if (action === 'delete_event') {
       const ok = deleteEvent_(payload.id);
       return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id });
+    }
+
+    if (action === 'complete_event') {
+      const doneRes = completeEventAndRecord_(payload);
+      return jsonResponse_({ status: doneRes.ok ? 'ok' : 'not_found', ...doneRes });
+    }
+
+    if (action === 'sync_calendar') {
+      const sync = syncCalendarIncome_(payload);
+      return jsonResponse_({
+        status: 'ok',
+        sync: sync,
+        data: getFullDashboardData_()
+      });
     }
 
     if (action === 'send_weekly_report') {
@@ -326,10 +365,19 @@ function parseVoiceCommand_(text, refDate) {
   let type = 'Chi tiêu';
   let category = 'Khác';
 
-  if (/(đi hát|hát ở|show|biểu diễn|đi dạy|học phí|lương|nhận lương|thưởng|hoa hồng|thu nhập|bán hàng|được cho|hoàn tiền|lãi)/.test(lower)) {
+  const hasExplicitExpense =
+    /(?:^|[\s,.;:()\-])(chi|chi tiêu|trả tiền|đóng tiền|mừng cưới|karaoke)(?=$|[\s,.;:()\-])/.test(lower) &&
+    !/(?:^|[\s,.;:()\-])(thu|cát xê|cát-xê|catxe|nhận|học phí)(?=$|[\s,.;:()\-])/.test(lower);
+
+  if (
+    !hasExplicitExpense &&
+    (isTeachText_(lower) ||
+      isSingText_(lower) ||
+      /(?:^|[\s,.;:()\-])(lương|nhận lương|thưởng|hoa hồng|thu nhập|bán hàng|được cho|hoàn tiền|lãi|thu)(?=$|[\s,.;:()\-])/.test(lower))
+  ) {
     type = 'Thu nhập';
-    if (/đi hát|hát ở|show|biểu diễn/.test(lower)) category = 'Đi hát';
-    else if (/đi dạy|học phí/.test(lower)) category = 'Đi dạy';
+    if (isTeachText_(lower)) category = 'Đi dạy';
+    else if (isSingText_(lower)) category = 'Đi hát';
     else if (/lương/.test(lower)) category = 'Lương';
     else if (/thưởng|hoa hồng/.test(lower)) category = 'Thưởng';
     else category = 'Thu nhập khác';
@@ -342,7 +390,7 @@ function parseVoiceCommand_(text, refDate) {
       category = 'Nhà cửa & Hóa đơn';
     } else if (/(mua|quần|áo|giày|dép|shopee|lazada|tiki|mỹ phẩm|đồ dùng|điện tử)/.test(lower)) {
       category = 'Mua sắm';
-    } else if (/(phim|xem phim|game|du lịch|karaoke|nhạc|sách|giải trí|netflix|spotify)/.test(lower)) {
+    } else if (/(phim|xem phim|game|du lịch|karaoke|nhạc|sách|giải trí|netflix|spotify|đám cưới)/.test(lower)) {
       category = 'Giải trí';
     } else if (/(thuốc|khám|bệnh viện|bác sĩ|nha khoa|gym|thể thao|sức khỏe|bảo hiểm)/.test(lower)) {
       category = 'Sức khỏe';
@@ -357,16 +405,53 @@ function parseVoiceCommand_(text, refDate) {
   };
 }
 
+function isTeachText_(text) {
+  const s = String(text || '').toLowerCase();
+  return /(?:^|[\s,.;:()\-/])(đi dạy|dạy học|dạy hát|dạy thanh nhạc|dạy vocal|dạy nhạc|dạy đàn|dạy piano|dạy guitar|dạy ca|dạy lớp|dạy bé|dạy hv|dạy học viên|dạy kèm|ca dạy|buổi dạy|học phí|học viên|hv|gia sư|lớp vocal|lớp thanh nhạc|lớp nhạc|dạy)(?=$|[\s,.;:()\-/])/.test(s);
+}
+
+function isSingText_(text) {
+  const s = String(text || '').toLowerCase();
+  if (/karaoke/.test(s) && !/(cát xê|cát-xê|catxe|đi hát show)/.test(s)) return false;
+  return /(?:^|[\s,.;:()\-/])(đi hát|hát ở|hát tại|hát phòng trà|hát acoustic|hát show|hát tiệc|hát cưới|hát đám cưới|hát sự kiện|hát quán|hát lounge|hát pub|show|biểu diễn|cát xê|cát-xê|catxe|phòng trà|acoustic|đệm đàn)(?=$|[\s,.;:()\-/])/.test(s);
+}
+
 /**
  * ============================================================================
- * 3. CẢNH BÁO TỰ ĐỘNG QUA EMAIL KHI VƯỢT HẠN MỨC
+ * 3. CẢNH BÁO TỰ ĐỘNG QUA EMAIL KHI VƯỢT HẠN MỨC & ĐỒNG BỘ LỊCH ĐỊNH KỲ
  * ============================================================================
  */
 
 function checkBudgetsScheduled() {
+  const cfg = getConfig_();
+  if (cfg.DongBoLichTuDong !== 'TAT') {
+    try {
+      syncCalendarIncome_({ autoMode: true });
+    } catch (calErr) {
+      Logger.log('Auto sync calendar skipped: ' + calErr);
+    }
+  }
   const monthKey = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM');
   ensureMonthRowExists_(monthKey);
   checkBudgetAndAlert_(null, monthKey, null, false);
+}
+
+function syncCalendarManual() {
+  const sync = syncCalendarIncome_({ autoMode: false });
+  try {
+    if (!sync.ok) {
+      SpreadsheetApp.getUi().alert('⚠️ Không thể đồng bộ Google Calendar:\n' + (sync.error || 'Chưa cấp quyền đọc Lịch.'));
+      return;
+    }
+    SpreadsheetApp.getUi().alert(
+      '✅ Đồng bộ Google Calendar thành công!\n\n' +
+      '• Khoảng quét: ' + sync.rangeFrom + ' → ' + sync.rangeTo + '\n' +
+      '• Đã cộng Thu nhập Đi hát: ' + sync.addedSingCount + ' buổi (+' + formatVND_(sync.addedSingAmount) + ')\n' +
+      '• Đã cộng Thu nhập Đi dạy: ' + sync.addedTeachCount + ' buổi (+' + formatVND_(sync.addedTeachAmount) + ')\n' +
+      '• Tổng thu vừa ghi vào GiaoDich: +' + formatVND_(sync.addedTotalAmount) + '\n' +
+      '• Lịch sắp tới cập nhật vào KeHoach_SuKien: ' + sync.upcomingSyncedCount + ' buổi (Dự kiến +' + formatVND_(sync.upcomingSingAmount + sync.upcomingTeachAmount) + ')'
+    );
+  } catch (e) {}
 }
 
 function onSheetChangeTrigger() {
@@ -686,6 +771,40 @@ function getFullDashboardData_() {
   };
 }
 
+function ensureEventsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAMES.EVENTS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.EVENTS);
+    sheet.getRange(1, 1, 1, 8).setValues([[
+      'ID', 'NgaySuKien', 'TenSuKien', 'Loai', 'SoTienDuKien', 'TrangThai', 'GhiChu', 'DanhMuc'
+    ]]);
+  } else if (sheet.getLastColumn() < 8) {
+    const h8 = String(sheet.getRange(1, 8).getValue() || '').trim();
+    if (!h8) sheet.getRange(1, 8).setValue('DanhMuc');
+  }
+  return sheet;
+}
+
+function inferEventCategory_(name, type, note) {
+  const combined = (String(name || '') + ' ' + String(note || '')).toLowerCase();
+  const isInc = String(type || '').indexOf('Thu') !== -1;
+  if (isTeachText_(combined)) return 'Đi dạy';
+  if (isSingText_(combined)) return 'Đi hát';
+  if (isInc) {
+    if (/lương/.test(combined)) return 'Lương';
+    if (/thưởng|hoa hồng/.test(combined)) return 'Thưởng';
+    return 'Thu nhập khác';
+  }
+  if (/(ăn|uống|cơm|phở|bún|trà sữa|cà phê|cafe|nhậu|tiệc)/.test(combined)) return 'Ăn uống';
+  if (/(xăng|grab|taxi|be|xe|vé máy bay|vé tàu)/.test(combined)) return 'Di chuyển';
+  if (/(nhà|trọ|điện|nước|wifi|internet|hóa đơn)/.test(combined)) return 'Nhà cửa & Hóa đơn';
+  if (/(mua|quần|áo|giày|shopee|lazada|mỹ phẩm)/.test(combined)) return 'Mua sắm';
+  if (/(phim|game|du lịch|karaoke|giải trí|đám cưới)/.test(combined)) return 'Giải trí';
+  if (/(thuốc|khám|bệnh viện|bác sĩ|gym|sức khỏe|bảo hiểm)/.test(combined)) return 'Sức khỏe';
+  return 'Khác';
+}
+
 function getAllEvents_() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.EVENTS);
   if (!sheet) return [];
@@ -695,35 +814,151 @@ function getAllEvents_() {
     const r = values[i];
     if (!r[1] && !r[2]) continue;
     const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
+    const name = String(r[2] || '');
+    const type = String(r[3] || 'Sự kiện chung');
+    const note = String(r[6] || '');
+    const category = String(r[7] || '').trim() || inferEventCategory_(name, type, note);
     list.push({
       id: String(r[0] || ('SK-' + i)),
       date: dateVal,
-      name: String(r[2] || ''),
-      type: String(r[3] || 'Sự kiện chung'),
+      name: name,
+      type: type,
       amount: Number(r[4] || 0),
       status: String(r[5] || 'Sắp diễn ra'),
-      note: String(r[6] || '')
+      note: note,
+      category: category
     });
   }
   return list;
 }
 
 function addEvent_(payload) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.EVENTS);
-  if (!sheet) throw new Error('Chưa có tab KeHoach_SuKien trong Google Sheet.');
+  const sheet = ensureEventsSheet_();
   const dateStr = payload.date || formatDate_(new Date());
+  const name = String(payload.name || '').trim();
+  const type = payload.type || 'Sự kiện chung';
+  const amount = Number(payload.amount || 0);
+  const status = payload.status || 'Sắp diễn ra';
+  let note = String(payload.note || '').trim();
+  const category = String(payload.category || '').trim() || inferEventCategory_(name, type, note);
+
+  let id = payload.id || '';
+  let calendarCreated = false;
+  let calendarWarn = '';
+
+  const shouldPushCalendar =
+    payload.syncToCalendar === true ||
+    (payload.syncToCalendar !== false && (category === 'Đi hát' || category === 'Đi dạy') && !String(id).startsWith('CALSK-'));
+
+  if (shouldPushCalendar && name) {
+    const calRes = createCalendarEventForSchedule_({
+      date: dateStr,
+      startTime: payload.startTime || '',
+      endTime: payload.endTime || '',
+      name: name,
+      category: category,
+      amount: amount,
+      note: note
+    });
+    if (calRes.created && calRes.hash) {
+      id = 'CALSK-' + dateStr.replace(/-/g, '') + '-' + calRes.hash;
+      calendarCreated = true;
+      if (!note.includes('Google Calendar')) {
+        note = note ? (note + ' • Đã tạo trên Google Calendar') : 'Đã tạo trên Google Calendar';
+      }
+    } else if (calRes.warn) {
+      calendarWarn = calRes.warn;
+    }
+  }
+
   const nextRow = sheet.getLastRow() + 1;
-  const id = payload.id || ('SK-' + dateStr.replace(/-/g, '') + '-' + String(nextRow - 1).padStart(3, '0'));
-  sheet.getRange(nextRow, 1, 1, 7).setValues([[
+  if (!id) {
+    id = 'SK-' + dateStr.replace(/-/g, '') + '-' + String(nextRow - 1).padStart(3, '0');
+  }
+
+  sheet.getRange(nextRow, 1, 1, 8).setValues([[
     id,
     dateStr,
-    payload.name || '',
-    payload.type || 'Sự kiện chung',
-    Number(payload.amount || 0),
-    payload.status || 'Sắp diễn ra',
-    payload.note || ''
+    name,
+    type,
+    amount,
+    status,
+    note,
+    category
   ]]);
-  return { id, date: dateStr, name: payload.name, type: payload.type, amount: Number(payload.amount || 0), status: payload.status || 'Sắp diễn ra', note: payload.note || '' };
+
+  return {
+    id: id,
+    date: dateStr,
+    name: name,
+    type: type,
+    amount: amount,
+    status: status,
+    note: note,
+    category: category,
+    calendarCreated: calendarCreated,
+    calendarWarn: calendarWarn
+  };
+}
+
+function completeEventAndRecord_(payload) {
+  const id = payload && payload.id ? String(payload.id) : '';
+  if (!id) return { ok: false };
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.EVENTS);
+  if (!sheet) return { ok: false };
+
+  const values = sheet.getDataRange().getValues();
+  let foundRow = -1;
+  let ev = null;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === id) {
+      foundRow = i + 1;
+      const r = values[i];
+      const dateVal = r[1] instanceof Date ? formatDate_(r[1]) : String(r[1]).substring(0, 10);
+      const name = String(r[2] || '');
+      const type = String(r[3] || 'Sự kiện chung');
+      const note = String(r[6] || '');
+      ev = {
+        id: id,
+        date: dateVal,
+        name: name,
+        type: type,
+        amount: Number(r[4] || 0),
+        status: 'Đã hoàn thành',
+        note: note,
+        category: String(r[7] || '').trim() || inferEventCategory_(name, type, note)
+      };
+      break;
+    }
+  }
+
+  if (foundRow === -1 || !ev) return { ok: false };
+  sheet.getRange(foundRow, 6).setValue('Đã hoàn thành');
+
+  let txResult = null;
+  if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
+    const txId = id.indexOf('CALSK-') === 0 ? id.replace(/^CALSK-/, 'CAL-') : undefined;
+    const existingIds = getExistingTransactionIds_();
+    if (!txId || !existingIds[txId]) {
+      const isInc = ev.type.indexOf('Thu') !== -1;
+      txResult = addTransaction_({
+        id: txId,
+        date: ev.date,
+        type: isInc ? 'Thu nhập' : 'Chi tiêu',
+        category: ev.category || (isInc ? 'Thu nhập khác' : 'Khác'),
+        amount: ev.amount,
+        note: 'Chốt lịch: ' + ev.name,
+        source: id.indexOf('CALSK-') === 0 ? 'Google Calendar' : 'Kế hoạch tuần tới'
+      });
+    }
+  }
+
+  return {
+    ok: true,
+    event: ev,
+    transaction: txResult ? txResult.transaction : null,
+    alert: txResult ? txResult.alert : null
+  };
 }
 
 function updateEventStatus_(id, status) {
@@ -776,6 +1011,18 @@ function getTransactions_() {
   return list;
 }
 
+function getExistingTransactionIds_() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.TRANSACTIONS);
+  const map = {};
+  if (!sheet || sheet.getLastRow() < 2) return map;
+  const ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    const k = String(ids[i][0] || '').trim();
+    if (k) map[k] = true;
+  }
+  return map;
+}
+
 function getUpcomingEvents_(fromDateStr, toDateStr) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.EVENTS);
   if (!sheet) return [];
@@ -788,14 +1035,18 @@ function getUpcomingEvents_(fromDateStr, toDateStr) {
     const status = String(r[5] || 'Sắp diễn ra');
     if (status === 'Đã hủy') continue;
     if (dateVal >= fromDateStr && dateVal <= toDateStr) {
+      const name = String(r[2] || '');
+      const type = String(r[3] || 'Sự kiện chung');
+      const note = String(r[6] || '');
       list.push({
         id: String(r[0] || ''),
         date: dateVal,
-        name: String(r[2] || ''),
-        type: String(r[3] || 'Sự kiện chung'),
+        name: name,
+        type: type,
         amount: Number(r[4] || 0),
-        status,
-        note: String(r[6] || '')
+        status: status,
+        note: note,
+        category: String(r[7] || '').trim() || inferEventCategory_(name, type, note)
       });
     }
   }
@@ -863,6 +1114,19 @@ function formatVND_(num) {
   return Number(num || 0).toLocaleString('vi-VN') + ' ₫';
 }
 
+function formatShortVND_(num) {
+  const n = Number(num || 0);
+  if (n <= 0) return '';
+  if (n >= 1000000) {
+    const tr = n / 1000000;
+    return (Number.isInteger(tr) ? String(tr) : String(parseFloat(tr.toFixed(2)))) + 'tr';
+  }
+  if (n >= 1000) {
+    return Math.round(n / 1000) + 'k';
+  }
+  return String(n);
+}
+
 /**
  * ============================================================================
  * 6. HÀM PUBLIC CHO GOOGLE.SCRIPT.RUN (KHI DÁN Index.html TRỰC TIẾP VÀO APPS SCRIPT)
@@ -880,6 +1144,10 @@ function apiDeleteTransaction(id) {
 function apiAddEvent(payload) {
   return { status: 'ok', event: addEvent_(payload) };
 }
+function apiCompleteEvent(id) {
+  const res = completeEventAndRecord_({ id: id });
+  return { status: res.ok ? 'ok' : 'not_found', ...res, data: getFullDashboardData_() };
+}
 function apiUpdateEventStatus(id, status) {
   return { status: updateEventStatus_(id, status) ? 'ok' : 'not_found', id: id };
 }
@@ -894,9 +1162,414 @@ function apiSendWeeklyReport() {
   sendWeeklyReport();
   return { status: 'ok', message: 'Đã gửi báo cáo tuần.' };
 }
+function apiSyncCalendar(options) {
+  const sync = syncCalendarIncome_(options || {});
+  return { status: sync.ok ? 'ok' : 'error', sync: sync, data: getFullDashboardData_() };
+}
 
 /**
- * Quét Google Calendar tuần tới (Thứ 2 -> Chủ Nhật tuần sau) theo cú pháp: Tên quán (số tiền)
+ * ============================================================================
+ * 7. ĐỒNG BỘ GOOGLE CALENDAR 2 CHIỀU & TỰ ĐỘNG CỘNG THU NHẬP ĐI HÁT / ĐI DẠY
+ * ============================================================================
+ */
+
+function getTargetCalendar_() {
+  const cfg = getConfig_();
+  const calId = String(cfg.CalendarId || '').trim();
+  if (calId) {
+    const customCal = CalendarApp.getCalendarById(calId);
+    if (customCal) return customCal;
+  }
+  return CalendarApp.getDefaultCalendar();
+}
+
+function makeCalSyncHash_(calEventId, startSlot) {
+  const raw = String(calEventId || '') + '|' + String(startSlot || '');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw, Utilities.Charset.UTF_8);
+  const hex = [];
+  for (let i = 0; i < 6 && i < digest.length; i++) {
+    hex.push(('0' + (digest[i] & 0xff).toString(16)).slice(-2));
+  }
+  return hex.join('').toUpperCase();
+}
+
+function parseLocalDate_(dateStr, hour, minute, second) {
+  const parts = String(dateStr || '').split('-').map(Number);
+  if (parts.length !== 3 || !parts[0]) return new Date();
+  return new Date(parts[0], parts[1] - 1, parts[2], hour || 0, minute || 0, second || 0);
+}
+
+function createCalendarEventForSchedule_(info) {
+  try {
+    const cal = getTargetCalendar_();
+    let calTitle = String(info.name || '').trim();
+    if (info.category === 'Đi dạy' && !isTeachText_(calTitle)) {
+      calTitle = 'Dạy ' + calTitle;
+    } else if (info.category === 'Đi hát' && !isSingText_(calTitle) && !/\([^)]+\)/.test(calTitle)) {
+      calTitle = 'Đi hát ' + calTitle;
+    }
+
+    const parenMatches = calTitle.match(/\(([^)]+)\)/g) || [];
+    const hasAmountInParens = parenMatches.some(p => parseAmountToken_(p.slice(1, -1)) > 0);
+    if (info.amount > 0 && !hasAmountInParens) {
+      calTitle = calTitle + ' (' + formatShortVND_(info.amount) + ')';
+    }
+
+    const desc = [
+      'Danh mục: ' + (info.category || ''),
+      info.amount > 0 ? ('Số tiền dự kiến: ' + formatVND_(info.amount)) : '',
+      info.note || ''
+    ].filter(Boolean).join('\n');
+
+    let calEv = null;
+    let startSlot = '';
+
+    if (info.startTime && /^\d{1,2}:\d{2}$/.test(String(info.startTime).trim())) {
+      const stParts = String(info.startTime).trim().split(':').map(Number);
+      const startDt = parseLocalDate_(info.date, stParts[0], stParts[1], 0);
+      let endDt;
+      if (info.endTime && /^\d{1,2}:\d{2}$/.test(String(info.endTime).trim())) {
+        const etParts = String(info.endTime).trim().split(':').map(Number);
+        endDt = parseLocalDate_(info.date, etParts[0], etParts[1], 0);
+        if (endDt <= startDt) endDt = new Date(startDt.getTime() + 2 * 3600000);
+      } else {
+        const durationHours = info.category === 'Đi dạy' ? 1.5 : 2;
+        endDt = new Date(startDt.getTime() + durationHours * 3600000);
+      }
+      calEv = cal.createEvent(calTitle, startDt, endDt, { description: desc });
+      startSlot = Utilities.formatDate(startDt, TIMEZONE, 'yyyyMMdd_HHmm');
+    } else {
+      const dayDt = parseLocalDate_(info.date, 0, 0, 0);
+      calEv = cal.createAllDayEvent(calTitle, dayDt, { description: desc });
+      startSlot = info.date.replace(/-/g, '') + '_ALLDAY';
+    }
+
+    return {
+      created: true,
+      calTitle: calTitle,
+      hash: makeCalSyncHash_(calEv.getId(), startSlot)
+    };
+  } catch (err) {
+    return {
+      created: false,
+      warn: 'Chưa thể ghi lên Google Calendar (' + err.toString() + ')'
+    };
+  }
+}
+
+/**
+ * Phân tích 1 sự kiện Google Calendar để xác định có phải lịch Đi hát / Đi dạy có kèm số tiền không.
+ * Hỗ trợ:
+ *   1. Cú pháp chuẩn: "Tên quán (2tr)", "Dạy bé Minh (400k)", "Show phòng trà (1tr5)"
+ *   2. Cú pháp tự nhiên có từ khóa Đi hát / Đi dạy + đơn vị tiền: "Đi dạy thanh nhạc 500k", "Show cưới 3tr"
+ *   3. Cát-xê / học phí ghi trong phần Mô tả (Description) của lịch Đi hát / Đi dạy
+ */
+function parseCalendarIncomeEvent_(ev) {
+  const title = String(ev.getTitle() || '').trim();
+  if (!title) return { matched: false };
+  const desc = String(ev.getDescription() || '').trim();
+  const lowerTitle = title.toLowerCase();
+  const combinedLower = (title + ' ' + desc).toLowerCase();
+
+  const isExplicitExpense =
+    /(?:^|[\s,.;:()\-])(chi|chi tiêu|đóng tiền|trả tiền|mua sắm|mừng cưới|tiền nhà|tiền điện|khám bệnh|karaoke)(?=$|[\s,.;:()\-])/.test(lowerTitle) &&
+    !/(cát xê|cát-xê|catxe|học phí|đi dạy|đi hát show)/.test(lowerTitle);
+
+  if (isExplicitExpense) return { matched: false };
+
+  let amount = 0;
+  let foundInTitleParens = false;
+
+  const parenMatches = title.match(/\(([^)]+)\)/g) || [];
+  for (let i = parenMatches.length - 1; i >= 0; i--) {
+    const inside = parenMatches[i].slice(1, -1);
+    const parsedAmt = parseAmountToken_(inside);
+    if (parsedAmt > 0) {
+      amount = parsedAmt;
+      foundInTitleParens = true;
+      break;
+    }
+  }
+
+  const teachMatched = isTeachText_(combinedLower);
+  const singMatched = isSingText_(combinedLower);
+
+  if (amount <= 0 && (teachMatched || singMatched)) {
+    amount = parseExplicitCurrencyAmount_(title);
+    if (amount <= 0 && desc) {
+      const descParens = desc.match(/\(([^)]+)\)/g) || [];
+      for (let j = descParens.length - 1; j >= 0; j--) {
+        const pAmt = parseAmountToken_(descParens[j].slice(1, -1));
+        if (pAmt > 0) { amount = pAmt; break; }
+      }
+      if (amount <= 0) amount = parseExplicitCurrencyAmount_(desc);
+    }
+  }
+
+  if (amount <= 0) return { matched: false };
+
+  let category = '';
+  if (teachMatched) {
+    category = 'Đi dạy';
+  } else if (singMatched || foundInTitleParens) {
+    category = 'Đi hát';
+  } else {
+    return { matched: false };
+  }
+
+  const isAllDay = ev.isAllDayEvent();
+  const startTime = ev.getStartTime();
+  const endTime = ev.getEndTime();
+  const dateStr = formatDate_(startTime);
+  const timeLabel = isAllDay ? '' : Utilities.formatDate(startTime, TIMEZONE, 'HH:mm');
+  const startSlot = isAllDay
+    ? (dateStr.replace(/-/g, '') + '_ALLDAY')
+    : Utilities.formatDate(startTime, TIMEZONE, 'yyyyMMdd_HHmm');
+
+  return {
+    matched: true,
+    calEventId: ev.getId(),
+    hash: makeCalSyncHash_(ev.getId(), startSlot),
+    title: title,
+    category: category,
+    amount: amount,
+    isAllDay: isAllDay,
+    startTime: startTime,
+    endTime: endTime,
+    date: dateStr,
+    timeLabel: timeLabel
+  };
+}
+
+function parseExplicitCurrencyAmount_(text) {
+  const s = String(text || '').toLowerCase();
+  const trShort = s.match(/(\d+)\s*(?:tr|triệu)\s*(\d+)/);
+  const trDec = s.match(/(\d+(?:[.,]\d+)?)\s*(?:tr|triệu)(?=$|[\s,.;:()\-])/);
+  const kMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:k|nghìn|ngàn)(?=$|[\s,.;:()\-])/);
+  const dotVnd = s.match(/(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|vnd|vnđ|đồng)?/);
+  const explicitVnd = s.match(/(\d{4,})\s*(?:đ|vnd|vnđ|đồng)(?=$|[\s,.;:()\-])/);
+  if (trShort) {
+    const whole = parseInt(trShort[1], 10);
+    const frac = parseInt(trShort[2], 10) / Math.pow(10, trShort[2].length);
+    return Math.round((whole + frac) * 1000000);
+  }
+  if (trDec) return Math.round(parseFloat(trDec[1].replace(',', '.')) * 1000000);
+  if (kMatch) return Math.round(parseFloat(kMatch[1].replace(',', '.')) * 1000);
+  if (dotVnd) return parseInt(dotVnd[1].replace(/[.,]/g, ''), 10);
+  if (explicitVnd) return parseInt(explicitVnd[1], 10);
+  return 0;
+}
+
+/**
+ * Đồng bộ Google Calendar -> Cộng thu nhập Đi hát / Đi dạy vào GiaoDich & lịch sắp tới vào KeHoach_SuKien
+ */
+function syncCalendarIncome_(options) {
+  const opts = options || {};
+  const autoMode = Boolean(opts.autoMode);
+  const recordPast = opts.recordPast !== false;
+  const syncUpcoming = opts.syncUpcoming !== false;
+  const forceIncludeToday = Boolean(opts.forceIncludeToday);
+
+  const summary = {
+    ok: false,
+    calendarName: '',
+    rangeFrom: '',
+    rangeTo: '',
+    scannedCount: 0,
+    matchedCount: 0,
+    addedCount: 0,
+    addedSingCount: 0,
+    addedSingAmount: 0,
+    addedTeachCount: 0,
+    addedTeachAmount: 0,
+    addedTotalAmount: 0,
+    upcomingSyncedCount: 0,
+    upcomingSingCount: 0,
+    upcomingSingAmount: 0,
+    upcomingTeachCount: 0,
+    upcomingTeachAmount: 0,
+    addedTransactions: []
+  };
+
+  try {
+    const now = new Date();
+    const todayStr = formatDate_(now);
+    const currentHour = Number(Utilities.formatDate(now, TIMEZONE, 'H'));
+
+    let rangeStart;
+    if (opts.fromDate) {
+      rangeStart = parseLocalDate_(opts.fromDate, 0, 0, 0);
+    } else if (autoMode) {
+      rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 0, 0, 0);
+    } else {
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      const twoWeeksAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 0, 0, 0);
+      rangeStart = monthStart < twoWeeksAgo ? monthStart : twoWeeksAgo;
+    }
+
+    let rangeEnd;
+    if (opts.toDate) {
+      rangeEnd = parseLocalDate_(opts.toDate, 23, 59, 59);
+    } else {
+      const daysForward = Number(opts.daysForward || 21);
+      rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysForward, 23, 59, 59);
+    }
+
+    const cal = getTargetCalendar_();
+    summary.calendarName = cal.getName();
+    summary.rangeFrom = formatDate_(rangeStart);
+    summary.rangeTo = formatDate_(rangeEnd);
+
+    const calEvents = cal.getEvents(rangeStart, rangeEnd);
+    summary.scannedCount = calEvents.length;
+
+    const existingTxIds = getExistingTransactionIds_();
+    const evSheet = ensureEventsSheet_();
+    const evValues = evSheet.getDataRange().getValues();
+    const skRowMap = {};
+    for (let i = 1; i < evValues.length; i++) {
+      const sid = String(evValues[i][0] || '').trim();
+      if (sid) {
+        skRowMap[sid] = {
+          rowIndex: i + 1,
+          status: String(evValues[i][5] || 'Sắp diễn ra')
+        };
+      }
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    let syncedHistory = [];
+    try {
+      syncedHistory = JSON.parse(props.getProperty('CAL_AUTO_SYNCED_V1') || '[]');
+      if (!Array.isArray(syncedHistory)) syncedHistory = [];
+    } catch (e) {
+      syncedHistory = [];
+    }
+    const syncedHistorySet = {};
+    syncedHistory.forEach(k => { syncedHistorySet[k] = true; });
+    let historyChanged = false;
+
+    calEvents.forEach(ev => {
+      const parsed = parseCalendarIncomeEvent_(ev);
+      if (!parsed.matched) return;
+      summary.matchedCount++;
+
+      const dateCompact = parsed.date.replace(/-/g, '');
+      const txId = 'CAL-' + dateCompact + '-' + parsed.hash;
+      const skId = 'CALSK-' + dateCompact + '-' + parsed.hash;
+      const existingSk = skRowMap[skId];
+
+      if (existingSk && existingSk.status === 'Đã hủy') {
+        return;
+      }
+
+      const isCompleted = parsed.isAllDay
+        ? (parsed.date < todayStr || (parsed.date === todayStr && (forceIncludeToday || (!autoMode && currentHour >= 21))))
+        : (parsed.endTime.getTime() <= now.getTime() || (forceIncludeToday && parsed.date === todayStr));
+
+      if (isCompleted) {
+        if (recordPast) {
+          const alreadyRecorded = Boolean(existingTxIds[txId]) || (autoMode && Boolean(syncedHistorySet[txId]));
+          if (!alreadyRecorded) {
+            const notePrefix = parsed.timeLabel ? ('[Lịch ' + parsed.timeLabel + '] ') : '[Lịch] ';
+            const txRes = addTransaction_({
+              id: txId,
+              date: parsed.date,
+              type: 'Thu nhập',
+              category: parsed.category,
+              amount: parsed.amount,
+              note: notePrefix + parsed.title,
+              source: 'Google Calendar'
+            });
+
+            existingTxIds[txId] = true;
+            if (!syncedHistorySet[txId]) {
+              syncedHistory.push(txId);
+              syncedHistorySet[txId] = true;
+              historyChanged = true;
+            }
+
+            summary.addedCount++;
+            summary.addedTotalAmount += parsed.amount;
+            if (parsed.category === 'Đi dạy') {
+              summary.addedTeachCount++;
+              summary.addedTeachAmount += parsed.amount;
+            } else {
+              summary.addedSingCount++;
+              summary.addedSingAmount += parsed.amount;
+            }
+            summary.addedTransactions.push(txRes.transaction);
+          }
+        }
+
+        if (existingSk && existingSk.status !== 'Đã hoàn thành') {
+          evSheet.getRange(existingSk.rowIndex, 6).setValue('Đã hoàn thành');
+          existingSk.status = 'Đã hoàn thành';
+        }
+      } else if (syncUpcoming) {
+        if (existingTxIds[txId]) {
+          if (existingSk && existingSk.status !== 'Đã hoàn thành') {
+            evSheet.getRange(existingSk.rowIndex, 6).setValue('Đã hoàn thành');
+          }
+          return;
+        }
+
+        const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
+        if (existingSk) {
+          evSheet.getRange(existingSk.rowIndex, 2, 1, 7).setValues([[
+            parsed.date,
+            parsed.title,
+            'Thu dự kiến',
+            parsed.amount,
+            existingSk.status === 'Đã hoàn thành' ? 'Đã hoàn thành' : 'Sắp diễn ra',
+            skNote,
+            parsed.category
+          ]]);
+        } else {
+          const nextSkRow = evSheet.getLastRow() + 1;
+          evSheet.getRange(nextSkRow, 1, 1, 8).setValues([[
+            skId,
+            parsed.date,
+            parsed.title,
+            'Thu dự kiến',
+            parsed.amount,
+            'Sắp diễn ra',
+            skNote,
+            parsed.category
+          ]]);
+          skRowMap[skId] = { rowIndex: nextSkRow, status: 'Sắp diễn ra' };
+        }
+
+        summary.upcomingSyncedCount++;
+        if (parsed.category === 'Đi dạy') {
+          summary.upcomingTeachCount++;
+          summary.upcomingTeachAmount += parsed.amount;
+        } else {
+          summary.upcomingSingCount++;
+          summary.upcomingSingAmount += parsed.amount;
+        }
+      }
+    });
+
+    if (historyChanged) {
+      if (syncedHistory.length > 400) {
+        syncedHistory = syncedHistory.slice(-400);
+      }
+      props.setProperty('CAL_AUTO_SYNCED_V1', JSON.stringify(syncedHistory));
+    }
+
+    SpreadsheetApp.flush();
+    summary.ok = true;
+  } catch (err) {
+    summary.ok = false;
+    summary.error = err.toString();
+  }
+
+  return summary;
+}
+
+/**
+ * Quét Google Calendar tuần tới (Thứ 2 -> Chủ Nhật tuần sau) cho Báo cáo tuần qua Gmail
  */
 function scanNextWeekCalendarIncome_(refDate) {
   const result = { singTotal: 0, teachTotal: 0, grandTotal: 0, items: [], rangeLabel: '', rowsHtml: '' };
@@ -909,26 +1582,21 @@ function scanNextWeekCalendarIncome_(refDate) {
     nextSunEnd.setHours(23, 59, 59, 999);
 
     result.rangeLabel = formatDate_(nextMon) + ' đến ' + formatDate_(nextSunEnd);
-    const events = CalendarApp.getDefaultCalendar().getEvents(nextMon, nextSunEnd);
+    const events = getTargetCalendar_().getEvents(nextMon, nextSunEnd);
 
     events.forEach(ev => {
-      const title = String(ev.getTitle() || '').trim();
-      const parenMatch = title.match(/\(([^)]+)\)/);
-      if (!parenMatch) return;
-      const amount = parseAmountToken_(parenMatch[1]);
-      if (amount <= 0) return;
+      const parsed = parseCalendarIncomeEvent_(ev);
+      if (!parsed.matched) return;
 
-      const lower = title.toLowerCase();
-      const group = /(dạy|học phí|lớp|học viên|gia sư)/.test(lower) ? 'Đi dạy' : 'Đi hát';
-      if (group === 'Đi dạy') result.teachTotal += amount;
-      else result.singTotal += amount;
-      result.grandTotal += amount;
+      if (parsed.category === 'Đi dạy') result.teachTotal += parsed.amount;
+      else result.singTotal += parsed.amount;
+      result.grandTotal += parsed.amount;
 
       result.items.push({
-        date: formatDate_(ev.getStartTime()),
-        title: title,
-        group: group,
-        amount: amount
+        date: parsed.date + (parsed.timeLabel ? (' ' + parsed.timeLabel) : ''),
+        title: parsed.title,
+        group: parsed.category,
+        amount: parsed.amount
       });
     });
 
@@ -939,7 +1607,7 @@ function scanNextWeekCalendarIncome_(refDate) {
           '<td style="padding:8px;border-bottom:1px solid #eee;">' + it.group + '</td>' +
           '<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;color:#059669;">' + formatVND_(it.amount) + '</td></tr>'
         ).join('')
-      : '<tr><td colspan="4" style="padding:10px;text-align:center;color:#6b7280;">Không tìm thấy lịch có cú pháp Tên quán (số tiền) trong tuần tới.</td></tr>';
+      : '<tr><td colspan="4" style="padding:10px;text-align:center;color:#6b7280;">Không tìm thấy lịch Đi hát / Đi dạy có số tiền trong tuần tới.</td></tr>';
   } catch (err) {
     result.rowsHtml = '<tr><td colspan="4" style="padding:10px;text-align:center;color:#d97706;">Chưa cấp quyền đọc Google Calendar (hãy chạy lại setupTriggers() trong Apps Script).</td></tr>';
   }

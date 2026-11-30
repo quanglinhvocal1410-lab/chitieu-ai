@@ -45,7 +45,7 @@ const TOOLS = [
         },
         category: {
           type: 'string',
-          description: 'Danh mục: Ăn uống, Di chuyển, Nhà cửa & Hóa đơn, Mua sắm, Giải trí, Sức khỏe, Khác, Lương, Thưởng, Thu nhập khác'
+          description: 'Danh mục: Ăn uống, Di chuyển, Nhà cửa & Hóa đơn, Mua sắm, Giải trí, Sức khỏe, Khác, Đi hát, Đi dạy, Lương, Thưởng, Thu nhập khác'
         },
         amount: {
           type: 'number',
@@ -111,6 +111,72 @@ const TOOLS = [
           }
         }
       }
+    }
+  },
+  {
+    name: 'sync_calendar_income',
+    description:
+      'Đồng bộ Google Calendar với sổ thu chi: tự động cộng (+ Thu nhập) các buổi Đi hát và Đi dạy đã diễn ra vào tab GiaoDich (chống trùng lặp) và cập nhật các buổi sắp tới vào tab KeHoach_SuKien.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        fromDate: {
+          type: 'string',
+          description: 'Quét từ ngày YYYY-MM-DD (tùy chọn, mặc định từ đầu tháng hiện tại)'
+        },
+        toDate: {
+          type: 'string',
+          description: 'Quét đến ngày YYYY-MM-DD (tùy chọn, mặc định 21 ngày tới)'
+        },
+        forceIncludeToday: {
+          type: 'boolean',
+          description: 'Cộng luôn các lịch trong ngày hôm nay vào GiaoDich (mặc định: false)'
+        }
+      }
+    }
+  },
+  {
+    name: 'add_schedule_event',
+    description:
+      'Thêm lịch Đi hát, Đi dạy hoặc sự kiện sắp tới vào tab KeHoach_SuKien và tự động tạo sự kiện tương ứng trên Google Calendar theo cú pháp Tên (số tiền).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: {
+          type: 'string',
+          description: 'Ngày diễn ra YYYY-MM-DD'
+        },
+        startTime: {
+          type: 'string',
+          description: 'Giờ bắt đầu HH:mm (tùy chọn, VD: "20:30" hoặc "18:00")'
+        },
+        name: {
+          type: 'string',
+          description: 'Tên quán hát / lớp dạy / sự kiện, VD: "Phòng trà Trixie" hoặc "Dạy thanh nhạc HV Minh"'
+        },
+        category: {
+          type: 'string',
+          description: 'Danh mục: Đi hát, Đi dạy, Lương, Thu nhập khác, Giải trí, Khác'
+        },
+        type: {
+          type: 'string',
+          enum: ['Thu dự kiến', 'Chi dự kiến', 'Sự kiện chung'],
+          description: 'Loại sự kiện (mặc định: Thu dự kiến cho Đi hát / Đi dạy)'
+        },
+        amount: {
+          type: 'number',
+          description: 'Cát-xê / học phí / số tiền dự kiến VNĐ'
+        },
+        note: {
+          type: 'string',
+          description: 'Ghi chú bổ sung'
+        },
+        syncToCalendar: {
+          type: 'boolean',
+          description: 'Tạo sự kiện trên Google Calendar (mặc định: true)'
+        }
+      },
+      required: ['date', 'name']
     }
   },
   {
@@ -204,6 +270,29 @@ async function handleToolCall(name, args = {}) {
       action: 'update_budgets',
       budgets: args.budgets || [],
       totalLimit: args.totalLimit
+    });
+  }
+
+  if (name === 'sync_calendar_income') {
+    return await callAppsScriptPost({
+      action: 'sync_calendar',
+      fromDate: args.fromDate,
+      toDate: args.toDate,
+      forceIncludeToday: Boolean(args.forceIncludeToday)
+    });
+  }
+
+  if (name === 'add_schedule_event') {
+    return await callAppsScriptPost({
+      action: 'add_event',
+      date: args.date,
+      startTime: args.startTime || '',
+      name: args.name,
+      category: args.category || '',
+      type: args.type || 'Thu dự kiến',
+      amount: Number(args.amount || 0),
+      note: args.note || 'Tạo từ Gemini MCP',
+      syncToCalendar: args.syncToCalendar !== false
     });
   }
 

@@ -284,14 +284,14 @@
         <div class="brand-icon">₫</div>
         <div>
           <h1>ChiTiêu AI</h1>
-          <p>Voice thông minh • Google Sheet &amp; Sự kiện tuần tới</p>
+          <p>Voice thông minh • Đồng bộ Google Calendar • Đi hát &amp; Đi dạy</p>
         </div>
       </div>
 
       <nav id="mainNav">
         <button type="button" class="nav-btn active" data-tab="dashboard">Tổng quan</button>
         <button type="button" class="nav-btn" data-tab="transactions">Giao dịch</button>
-        <button type="button" class="nav-btn" data-tab="events">Tuần tới <span class="badge-count" id="navEventCount">0</span></button>
+        <button type="button" class="nav-btn" data-tab="events">Lịch &amp; Diễn/Dạy <span class="badge-count" id="navEventCount">0</span></button>
         <button type="button" class="nav-btn" data-tab="budgets">Hạn mức</button>
         <button type="button" class="nav-btn" data-tab="settings">Kết nối</button>
       </nav>
@@ -346,10 +346,10 @@
 
         <div class="samples">
           <span style="opacity:0.85;">Thử nhanh:</span>
+          <button type="button" class="sample-chip" data-cmd="Tối qua đi hát phòng trà 1tr5">"Tối qua đi hát phòng trà 1tr5"</button>
+          <button type="button" class="sample-chip" data-cmd="Chiều nay đi dạy thanh nhạc 500k">"Chiều nay đi dạy thanh nhạc 500k"</button>
+          <button type="button" class="sample-chip" data-cmd="Thứ 6 tuần tới lúc 20h hát Trixie 2tr">"Thứ 6 tới 20h hát Trixie 2tr"</button>
           <button type="button" class="sample-chip" data-cmd="Ngày hôm qua ăn 210k">"Ngày hôm qua ăn 210k"</button>
-          <button type="button" class="sample-chip" data-cmd="Hôm nay ăn sáng 50k">"Hôm nay ăn sáng 50k"</button>
-          <button type="button" class="sample-chip" data-cmd="Thứ 5 tuần tới có show hát thu 3tr">"Thứ 5 tuần tới show hát thu 3tr"</button>
-          <button type="button" class="sample-chip" data-cmd="Chủ Nhật tuần tới đi đám cưới chi 1tr">"CN tuần tới đám cưới chi 1tr"</button>
         </div>
       </div>
 
@@ -373,6 +373,39 @@
           <div class="kpi-label">Hạn Mức Tháng</div>
           <div class="kpi-value" id="kpiBudgetPct">0%</div>
           <div class="progress-track"><div id="kpiBudgetBar" class="progress-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- KHỐI THU NHẬP ĐI HÁT & ĐI DẠY + ĐỒNG BỘ GOOGLE CALENDAR -->
+      <div class="card stack" style="gap:14px;border-left:4px solid var(--primary);">
+        <div class="flex-between">
+          <div>
+            <div class="card-title">🎤🎹 Nguồn thu Đi hát &amp; Đi dạy • Đồng bộ Google Calendar</div>
+            <div class="card-sub">Tự động quét lịch cú pháp <code>Tên quán (2tr)</code>, <code>Dạy HV (500k)</code>: lịch đã qua tự <strong>+ Thu nhập</strong> vào Sổ, lịch sắp tới đưa vào Kế hoạch.</div>
+          </div>
+          <div class="flex-row">
+            <button type="button" class="btn btn-outline btn-sm" id="quickAddSingBtn">🎤 + Đi hát</button>
+            <button type="button" class="btn btn-outline btn-sm" id="quickAddTeachBtn">🎹 + Đi dạy</button>
+            <button type="button" class="btn btn-primary btn-sm" id="dashSyncCalendarBtn">🔄 Đồng bộ Lịch &amp; + Thu nhập</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div style="background:var(--green-bg);border:1px solid #a7f3d0;border-radius:12px;padding:13px 15px;">
+            <div class="kpi-label" style="color:#047857;">🎤 Thu nhập Đi hát</div>
+            <div class="kpi-value text-green" style="font-size:20px;" id="kpiSingIncome">0 ₫</div>
+            <div class="kpi-sub" style="color:#065f46;" id="kpiSingMeta">0 buổi đã thu • Dự kiến: +0 ₫</div>
+          </div>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:13px 15px;">
+            <div class="kpi-label" style="color:#1d4ed8;">🎹 Thu nhập Đi dạy</div>
+            <div class="kpi-value" style="font-size:20px;color:#1d4ed8;" id="kpiTeachIncome">0 ₫</div>
+            <div class="kpi-sub" style="color:#1e40af;" id="kpiTeachMeta">0 buổi đã thu • Dự kiến: +0 ₫</div>
+          </div>
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:13px 15px;">
+            <div class="kpi-label">💼 Lương &amp; Nguồn thu khác</div>
+            <div class="kpi-value text-teal" style="font-size:20px;" id="kpiOtherIncome">0 ₫</div>
+            <div class="kpi-sub" id="kpiIncomeShareMeta">Đi hát + Đi dạy: 0% tổng thu</div>
+          </div>
         </div>
       </div>
 
@@ -483,54 +516,109 @@
       </div>
     </section>
 
-    <!-- TAB 3: NEXT-WEEK EVENTS -->
+    <!-- TAB 3: NEXT-WEEK EVENTS & CALENDAR SYNC -->
     <section id="tab-events" class="stack hidden">
-      <div class="grid-3">
+      <div class="card stack" style="gap:12px;border-left:4px solid var(--primary);background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);">
+        <div class="flex-between">
+          <div>
+            <div class="card-title">🔄 Đồng bộ Google Calendar &amp; Tự động + Thu nhập Đi hát / Đi dạy</div>
+            <div class="card-sub">
+              Ghi lịch trên điện thoại theo dạng <code>Trixie (2tr)</code> hoặc <code>Dạy bé Minh (400k)</code>:
+              buổi <strong>đã diễn ra</strong> tự cộng vào <code>GiaoDich</code>, buổi <strong>sắp tới</strong> tự cập nhật vào <code>KeHoach_SuKien</code> (không bao giờ cộng trùng).
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="runCalSyncBtn">🔄 Quét Lịch &amp; Cộng Thu nhập ngay</button>
+        </div>
+
+        <div class="flex-row" style="gap:14px;">
+          <div class="field" style="min-width:155px;">
+            <label>Quét từ ngày</label>
+            <input type="date" id="calSyncFrom" class="input" />
+          </div>
+          <div class="field" style="min-width:155px;">
+            <label>Đến ngày</label>
+            <input type="date" id="calSyncTo" class="input" />
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#334155;margin-top:18px;cursor:pointer;">
+            <input type="checkbox" id="calSyncForceToday" />
+            Cộng luôn các lịch trong ngày hôm nay vào Sổ
+          </label>
+        </div>
+
+        <div id="calSyncResultBox" class="hidden" style="background:#ffffff;border:1px solid #99f6e4;border-radius:10px;padding:11px 14px;font-size:13px;"></div>
+      </div>
+
+      <div class="grid-4">
         <div class="card">
-          <div class="kpi-label">Dự Kiến Thu (Sắp tới)</div>
+          <div class="kpi-label">🎤 Dự Kiến Đi Hát</div>
+          <div class="kpi-value text-green" id="evKpiSing">0 ₫</div>
+          <div class="kpi-sub" id="evKpiSingSub">0 show sắp tới</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">🎹 Dự Kiến Đi Dạy</div>
+          <div class="kpi-value" style="color:#1d4ed8;" id="evKpiTeach">0 ₫</div>
+          <div class="kpi-sub" id="evKpiTeachSub">0 buổi dạy sắp tới</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Tổng Dự Kiến Thu</div>
           <div class="kpi-value text-green" id="evKpiIncome">0 ₫</div>
-          <div class="kpi-sub">Từ các sự kiện đang mở</div>
+          <div class="kpi-sub">Từ mọi lịch sắp diễn ra</div>
         </div>
         <div class="card">
-          <div class="kpi-label">Dự Kiến Chi (Sắp tới)</div>
+          <div class="kpi-label">Dự Kiến Chi / Dòng Tiền</div>
           <div class="kpi-value text-red" id="evKpiExpense">0 ₫</div>
-          <div class="kpi-sub">Khoản chi cần chuẩn bị</div>
-        </div>
-        <div class="card">
-          <div class="kpi-label">Dòng Tiền Dự Kiến</div>
-          <div class="kpi-value text-teal" id="evKpiNet">0 ₫</div>
-          <div class="kpi-sub">Dự kiến Thu trừ Dự kiến Chi</div>
+          <div class="kpi-sub">Ròng: <strong id="evKpiNet">0 ₫</strong></div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Thêm sự kiện &amp; dự kiến thu chi tuần tới (Tab KeHoach_SuKien)</div>
+        <div class="card-title">Thêm lịch Đi hát / Đi dạy &amp; sự kiện dự kiến (Đồng bộ 2 chiều lên Google Calendar)</div>
         <form id="manualEventForm" class="form-grid">
           <div class="field">
-            <label>Ngày sự kiện</label>
+            <label>Ngày diễn ra</label>
             <input type="date" id="evDate" class="input" required />
           </div>
+          <div class="field">
+            <label>Giờ (tùy chọn)</label>
+            <input type="time" id="evStartTime" class="input" />
+          </div>
           <div class="field" style="grid-column: span 2;">
-            <label>Tên sự kiện</label>
-            <input type="text" id="evName" class="input" required placeholder="VD: Show hát cuối tuần / Đám cưới" />
+            <label>Tên quán / lớp dạy / sự kiện</label>
+            <input type="text" id="evName" class="input" required placeholder="VD: Phòng trà Trixie / Dạy thanh nhạc HV Lan" />
           </div>
           <div class="field">
-            <label>Loại</label>
+            <label>Nhóm danh mục</label>
+            <select id="evCategory" class="input">
+              <option value="Đi hát" selected>🎤 Đi hát</option>
+              <option value="Đi dạy">🎹 Đi dạy</option>
+              <option value="Lương">💼 Lương</option>
+              <option value="Thu nhập khác">💰 Thu nhập khác</option>
+              <option value="Giải trí">🎉 Giải trí / Đám cưới</option>
+              <option value="Khác">📌 Sự kiện khác</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Loại dòng tiền</label>
             <select id="evType" class="input">
-              <option value="Thu dự kiến">Thu dự kiến</option>
+              <option value="Thu dự kiến" selected>Thu dự kiến</option>
               <option value="Chi dự kiến">Chi dự kiến</option>
               <option value="Sự kiện chung">Sự kiện chung</option>
             </select>
           </div>
-          <div class="field">
-            <label>Số tiền dự kiến (VNĐ)</label>
-            <input type="number" id="evAmount" class="input" min="0" step="50000" placeholder="3000000" />
+          <div class="field" style="grid-column: span 2;">
+            <label>Cát-xê / Học phí / Số tiền dự kiến (VNĐ)</label>
+            <input type="number" id="evAmount" class="input" min="0" step="50000" placeholder="2000000" />
           </div>
-          <div class="field" style="display:flex;align-items:flex-end;">
-            <button type="submit" class="btn btn-primary" style="width:100%;">+ Lưu sự kiện</button>
+          <div class="field" style="grid-column: span 2;">
+            <label>Ghi chú thêm</label>
+            <input type="text" id="evNote" class="input" placeholder="Địa điểm, ca dạy, lưu ý..." />
           </div>
-          <div class="field" style="grid-column: 1 / -1;">
-            <input type="text" id="evNote" class="input" placeholder="Ghi chú thêm (địa điểm, lưu ý...)" />
+          <div class="field" style="grid-column: span 2;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+              <input type="checkbox" id="evSyncToCal" checked />
+              📅 Tạo luôn trên Google Calendar
+            </label>
+            <button type="submit" class="btn btn-primary" style="width:100%;">+ Lưu lịch &amp; Đồng bộ</button>
           </div>
         </form>
       </div>
@@ -538,14 +626,22 @@
       <div class="card stack" style="gap:12px;">
         <div class="flex-between">
           <div>
-            <div class="card-title">Danh sách sự kiện theo dõi</div>
-            <div class="card-sub">Bấm "Chốt vào Sổ" khi hoàn thành để chuyển thẳng vào tab GiaoDich.</div>
+            <div class="card-title">Danh sách lịch Diễn, Dạy &amp; Sự kiện theo dõi</div>
+            <div class="card-sub">Bấm "Chốt vào Sổ" để cộng ngay vào thu nhập <strong>Đi hát / Đi dạy</strong> trong tab GiaoDich.</div>
           </div>
-          <select id="filterEventStatus" class="input" style="width:auto;">
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="Sắp diễn ra" selected>Sắp diễn ra</option>
-            <option value="Đã hoàn thành">Đã hoàn thành</option>
-          </select>
+          <div class="flex-row">
+            <select id="filterEventCategory" class="input" style="width:auto;">
+              <option value="ALL" selected>Tất cả nhóm</option>
+              <option value="Đi hát">🎤 Chỉ Đi hát</option>
+              <option value="Đi dạy">🎹 Chỉ Đi dạy</option>
+              <option value="OTHER">Nhóm khác</option>
+            </select>
+            <select id="filterEventStatus" class="input" style="width:auto;">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="Sắp diễn ra" selected>Sắp diễn ra</option>
+              <option value="Đã hoàn thành">Đã hoàn thành</option>
+            </select>
+          </div>
         </div>
         <div id="eventsListContainer" class="stack" style="gap:10px;"></div>
       </div>
@@ -610,11 +706,11 @@
       </div>
 
       <div class="card stack" style="gap:10px;">
-        <div class="card-title">Quy trình tự động với Voice Gemini</div>
+        <div class="card-title">Quy trình tự động với Google Calendar &amp; Voice Gemini</div>
         <ol style="padding-left:18px;font-size:13px;color:#475569;display:flex;flex-direction:column;gap:8px;">
-          <li><strong>Nói với Gemini:</strong> "Hôm nay ăn sáng 50k, ăn tối 70k; Thứ 5 tuần tới có show hát thu 3tr" → tự động ghi vào tab <code>GiaoDich</code> và <code>KeHoach_SuKien</code>.</li>
-          <li><strong>Cảnh báo vượt hạn mức:</strong> Apps Script kiểm tra định kỳ mỗi 15 phút và gửi Gmail ngay khi vượt ngưỡng.</li>
-          <li><strong>Báo cáo Chủ Nhật 20:00:</strong> Gửi tổng kết 7 ngày, so sánh thu chi tháng trước và lịch sự kiện tuần tới.</li>
+          <li><strong>Ghi lịch trên Google Calendar:</strong> Đặt tên sự kiện dạng <code>Phòng trà Trixie (2tr)</code> hoặc <code>Dạy bé Minh (400k)</code> → hệ thống tự phân loại <strong>Đi hát / Đi dạy</strong>, đồng bộ lịch sắp tới vào <code>KeHoach_SuKien</code> và <strong>tự động + Thu nhập vào <code>GiaoDich</code></strong> ngay khi buổi diễn/dạy kết thúc (mỗi 15 phút).</li>
+          <li><strong>Nói với WebApp hoặc Gemini:</strong> "Chiều nay đi dạy thanh nhạc 500k" hoặc "Thứ 6 tuần tới lúc 20h hát Trixie 2tr" → tự động ghi sổ hoặc đẩy lịch ngược lên Google Calendar.</li>
+          <li><strong>Cảnh báo &amp; Báo cáo Chủ Nhật 20:00:</strong> Gửi cảnh báo vượt hạn mức và báo cáo tổng kết tuần kèm dự báo thu nhập Đi hát / Đi dạy tuần tới.</li>
         </ol>
       </div>
     </section>
@@ -624,7 +720,7 @@
 
   <script>
     const EXPENSE_CATEGORIES = ['Ăn uống', 'Di chuyển', 'Nhà cửa & Hóa đơn', 'Mua sắm', 'Giải trí', 'Sức khỏe', 'Khác'];
-    const INCOME_CATEGORIES = ['Lương', 'Đi hát', 'Đi dạy', 'Thưởng', 'Thu nhập khác'];
+    const INCOME_CATEGORIES = ['Đi hát', 'Đi dạy', 'Lương', 'Thưởng', 'Thu nhập khác'];
 
     const DEFAULT_BUDGETS = [
       { category: 'Ăn uống', limit: 5000000, warnRatio: 0.8 },
@@ -637,19 +733,26 @@
     ];
 
     const DEFAULT_TRANSACTIONS = [
+      { id: 'CAL-20261129-DEMO01', date: '2026-11-29', month: '2026-11', type: 'Thu nhập', category: 'Đi hát', amount: 2000000, note: '[Lịch 20:30] Phòng trà Trixie (2tr)', source: 'Google Calendar' },
+      { id: 'CAL-20261129-DEMO02', date: '2026-11-29', month: '2026-11', type: 'Thu nhập', category: 'Đi dạy', amount: 500000, note: '[Lịch 17:30] Dạy thanh nhạc HV Minh (500k)', source: 'Google Calendar' },
       { id: 'GD-20261130-002', date: '2026-11-30', month: '2026-11', type: 'Chi tiêu', category: 'Ăn uống', amount: 70000, note: 'Bữa tối', source: 'Voice Gemini' },
       { id: 'GD-20261130-001', date: '2026-11-30', month: '2026-11', type: 'Chi tiêu', category: 'Ăn uống', amount: 50000, note: 'Bữa sáng', source: 'Voice Gemini' },
       { id: 'GD-20261128-001', date: '2026-11-28', month: '2026-11', type: 'Chi tiêu', category: 'Ăn uống', amount: 210000, note: 'Mẫu: ngày hôm qua ăn 210k', source: 'Voice Gemini' }
     ];
 
     const DEFAULT_EVENTS = [
-      { id: 'SK-20261203-001', date: '2026-12-03', name: 'Mẫu: Show biểu diễn sự kiện cuối tuần', type: 'Thu dự kiến', amount: 3000000, status: 'Sắp diễn ra', note: 'Bấm "Chốt vào Sổ" khi đã nhận tiền' }
+      { id: 'CALSK-20261204-DEMO01', date: '2026-12-04', name: 'Phòng trà Trixie (2tr)', type: 'Thu dự kiến', category: 'Đi hát', amount: 2000000, status: 'Sắp diễn ra', note: 'Google Calendar • 20:30' },
+      { id: 'CALSK-20261205-DEMO02', date: '2026-12-05', name: 'Dạy lớp Vocal nâng cao (800k)', type: 'Thu dự kiến', category: 'Đi dạy', amount: 800000, status: 'Sắp diễn ra', note: 'Google Calendar • 18:00' }
     ];
 
-    const STORAGE_KEY = 'chitieu_ai_gas_v3';
+    const STORAGE_KEY = 'chitieu_ai_gas_v4';
+
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
     let state = {
-      selectedMonth: '2026-11',
+      selectedMonth: formatDateISO(new Date()).substring(0, 7),
       transactions: [...DEFAULT_TRANSACTIONS],
       events: [...DEFAULT_EVENTS],
       budgets: DEFAULT_BUDGETS.map(b => ({ ...b })),
@@ -672,6 +775,30 @@
       });
     }
 
+    function isTeachText(text) {
+      const s = String(text || '').toLowerCase();
+      return /(?:^|[\s,.;:()\-/])(đi dạy|dạy học|dạy hát|dạy thanh nhạc|dạy vocal|dạy nhạc|dạy đàn|dạy piano|dạy guitar|dạy ca|dạy lớp|dạy bé|dạy hv|dạy học viên|dạy kèm|ca dạy|buổi dạy|học phí|học viên|hv|gia sư|lớp vocal|lớp thanh nhạc|lớp nhạc|dạy)(?=$|[\s,.;:()\-/])/.test(s);
+    }
+
+    function isSingText(text) {
+      const s = String(text || '').toLowerCase();
+      if (/karaoke/.test(s) && !/(cát xê|cát-xê|catxe|đi hát show)/.test(s)) return false;
+      return /(?:^|[\s,.;:()\-/])(đi hát|hát ở|hát tại|hát phòng trà|hát acoustic|hát show|hát tiệc|hát cưới|hát đám cưới|hát sự kiện|hát quán|hát lounge|hát pub|show|biểu diễn|cát xê|cát-xê|catxe|phòng trà|acoustic|đệm đàn)(?=$|[\s,.;:()\-/])/.test(s);
+    }
+
+    function inferEventCategory(ev) {
+      if (ev && ev.category) return ev.category;
+      const combined = `${ev?.name || ''} ${ev?.note || ''}`.toLowerCase();
+      if (isTeachText(combined)) return 'Đi dạy';
+      if (isSingText(combined)) return 'Đi hát';
+      if (String(ev?.type || '').includes('Thu')) {
+        if (/lương/.test(combined)) return 'Lương';
+        if (/thưởng|hoa hồng/.test(combined)) return 'Thưởng';
+        return 'Thu nhập khác';
+      }
+      return 'Khác';
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -690,10 +817,6 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    function formatDateISO(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
     function formatVND(n) {
       return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
     }
@@ -704,7 +827,7 @@
       div.className = 'toast ' + (type === 'ok' ? '' : type);
       div.textContent = msg;
       wrap.appendChild(div);
-      setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3500);
+      setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3800);
     }
 
     function resolveNextWeekDay(refDate, targetDow) {
@@ -719,24 +842,34 @@
       const lower = String(text || '').toLowerCase().trim();
       let targetDate = new Date(refDate.getTime());
       let dateLabel = 'Hôm nay';
-      let isEvent = /(tuần tới|tuần sau|sự kiện|dự kiến|sắp tới|ngày mai|thứ\s*[2-7]\s*tuần|chủ nhật tuần)/.test(lower);
+      let isEvent = /(tuần tới|tuần sau|sự kiện|dự kiến|sắp tới|ngày mai|thứ\s*[2-7]\s*(?:tuần|tới|sau)|(?:chủ nhật|cn)\s*(?:tuần|tới|sau))/.test(lower);
 
       const daysAgoMatch = lower.match(/(\d+)\s*(ngày|hôm)\s*trước/);
       const daysAheadMatch = lower.match(/(\d+)\s*(ngày|hôm)\s*(?:nữa|tới|sau)/);
       const explicitDateMatch = lower.match(/(?:ngày\s*)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
       const weekdayMatch = lower.match(/(?:thứ\s*([2-7])|(chủ nhật|cn))/);
+      const timeMatch = lower.match(/(?:lúc\s*)?(\d{1,2})\s*(?:h|giờ)(?:\s*(\d{1,2}))?(?!\s*(?:k|tr|triệu))/);
+
+      let startTime = '';
+      if (timeMatch) {
+        const hh = parseInt(timeMatch[1], 10);
+        const mm = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          startTime = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+      }
 
       if (lower.includes('hôm kia')) { targetDate.setDate(targetDate.getDate() - 2); dateLabel = 'Hôm kia'; isEvent = false; }
       else if (lower.includes('hôm qua')) { targetDate.setDate(targetDate.getDate() - 1); dateLabel = 'Hôm qua'; isEvent = false; }
       else if (daysAgoMatch) { const n = parseInt(daysAgoMatch[1], 10); targetDate.setDate(targetDate.getDate() - n); dateLabel = `${n} ngày trước`; isEvent = false; }
-      else if (lower.includes('ngày mai')) { targetDate.setDate(targetDate.getDate() + 1); dateLabel = 'Ngày mai'; }
+      else if (lower.includes('ngày mai')) { targetDate.setDate(targetDate.getDate() + 1); dateLabel = 'Ngày mai'; isEvent = true; }
       else if (daysAheadMatch) { const n = parseInt(daysAheadMatch[1], 10); targetDate.setDate(targetDate.getDate() + n); dateLabel = `${n} ngày tới`; isEvent = true; }
       else if (weekdayMatch && isEvent) {
         const dow = weekdayMatch[2] ? 0 : parseInt(weekdayMatch[1], 10) - 1;
         targetDate = resolveNextWeekDay(refDate, dow);
         dateLabel = weekdayMatch[2] ? 'Chủ Nhật tới' : `Thứ ${weekdayMatch[1]} tới`;
       } else if (lower.includes('tuần tới') || lower.includes('tuần sau')) {
-        targetDate.setDate(targetDate.getDate() + 7); dateLabel = 'Tuần tới';
+        targetDate.setDate(targetDate.getDate() + 7); dateLabel = 'Tuần tới'; isEvent = true;
       } else if (explicitDateMatch) {
         const day = parseInt(explicitDateMatch[1], 10);
         const month = parseInt(explicitDateMatch[2], 10) - 1;
@@ -744,6 +877,8 @@
         if (year < 100) year += 2000;
         targetDate.setFullYear(year, month, day);
         dateLabel = `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}`;
+        const todayZero = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+        if (targetDate > todayZero) isEvent = true;
       }
 
       let amount = 0;
@@ -761,9 +896,21 @@
       else if (rawMatch) amount = parseInt(rawMatch[1].replace(/[.,]/g, ''), 10);
 
       let type = 'Chi tiêu', category = 'Khác', eventType = 'Chi dự kiến';
-      if (/(lương|nhận lương|thưởng|hoa hồng|thu nhập|bán hàng|được cho|hoàn tiền|lãi|\bthu\b|show|biểu diễn)/.test(lower)) {
-        type = 'Thu nhập'; eventType = 'Thu dự kiến';
-        if (/lương/.test(lower)) category = 'Lương';
+      const hasExplicitExpense =
+        /(?:^|[\s,.;:()\-])(chi|chi tiêu|trả tiền|đóng tiền|mừng cưới|karaoke)(?=$|[\s,.;:()\-])/.test(lower) &&
+        !/(?:^|[\s,.;:()\-])(thu|cát xê|cát-xê|catxe|nhận|học phí)(?=$|[\s,.;:()\-])/.test(lower);
+
+      if (
+        !hasExplicitExpense &&
+        (isTeachText(lower) ||
+          isSingText(lower) ||
+          /(?:^|[\s,.;:()\-])(lương|nhận lương|thưởng|hoa hồng|thu nhập|bán hàng|được cho|hoàn tiền|lãi|thu)(?=$|[\s,.;:()\-])/.test(lower))
+      ) {
+        type = 'Thu nhập';
+        eventType = 'Thu dự kiến';
+        if (isTeachText(lower)) category = 'Đi dạy';
+        else if (isSingText(lower)) category = 'Đi hát';
+        else if (/lương/.test(lower)) category = 'Lương';
         else if (/thưởng|hoa hồng/.test(lower)) category = 'Thưởng';
         else category = 'Thu nhập khác';
       } else {
@@ -777,7 +924,7 @@
       }
 
       const isoDate = formatDateISO(targetDate);
-      return { isEvent, date: isoDate, month: isoDate.substring(0, 7), dateLabel, type, eventType, category, amount };
+      return { isEvent, date: isoDate, startTime, month: isoDate.substring(0, 7), dateLabel, type, eventType, category, amount };
     }
 
     function getCountdown(dateStr) {
@@ -790,16 +937,25 @@
       return { text: `Đã qua ${Math.abs(diff)} ngày`, cls: 'pill-slate' };
     }
 
+    function applyServerDashboardData(data) {
+      if (!data) return;
+      if (Array.isArray(data.transactions)) {
+        state.transactions = data.transactions;
+        state.transactions.forEach(t => { if (t.month) ensureMonthOption(t.month); });
+      }
+      if (Array.isArray(data.events)) state.events = data.events;
+      if (Array.isArray(data.budgets) && data.budgets.length) state.budgets = data.budgets;
+      if (data.config && data.config.HanMucTongThang) state.totalLimit = Number(data.config.HanMucTongThang);
+      saveState();
+      renderAll();
+    }
+
     async function syncFromApi() {
       if (hasGasBridge()) {
         try {
           const json = await runGas('apiGetDashboardData');
           if (json && json.status === 'ok' && json.data) {
-            if (Array.isArray(json.data.transactions)) state.transactions = json.data.transactions;
-            if (Array.isArray(json.data.events)) state.events = json.data.events;
-            if (Array.isArray(json.data.budgets) && json.data.budgets.length) state.budgets = json.data.budgets;
-            if (json.data.config && json.data.config.HanMucTongThang) state.totalLimit = Number(json.data.config.HanMucTongThang);
-            saveState(); renderAll();
+            applyServerDashboardData(json.data);
             showToast('Đã đồng bộ trực tiếp dữ liệu từ Google Sheet!', 'ok');
           }
         } catch (err) {
@@ -816,11 +972,7 @@
         const res = await fetch(url.toString());
         const json = await res.json();
         if (json.status === 'ok' && json.data) {
-          if (Array.isArray(json.data.transactions)) state.transactions = json.data.transactions;
-          if (Array.isArray(json.data.events)) state.events = json.data.events;
-          if (Array.isArray(json.data.budgets) && json.data.budgets.length) state.budgets = json.data.budgets;
-          if (json.data.config && json.data.config.HanMucTongThang) state.totalLimit = Number(json.data.config.HanMucTongThang);
-          saveState(); renderAll();
+          applyServerDashboardData(json.data);
           showToast('Đã đồng bộ từ Apps Script API!', 'ok');
         }
       } catch (err) {
@@ -836,10 +988,12 @@
           if (act === 'add_transaction') return await runGas('apiAddTransaction', payload);
           if (act === 'delete_transaction') return await runGas('apiDeleteTransaction', payload.id);
           if (act === 'add_event') return await runGas('apiAddEvent', payload);
+          if (act === 'complete_event') return await runGas('apiCompleteEvent', payload.id);
           if (act === 'update_event_status') return await runGas('apiUpdateEventStatus', payload.id, payload.status);
           if (act === 'delete_event') return await runGas('apiDeleteEvent', payload.id);
           if (act === 'update_budgets') return await runGas('apiUpdateBudgets', payload.budgets, payload.totalLimit);
           if (act === 'send_weekly_report') return await runGas('apiSendWeeklyReport');
+          if (act === 'sync_calendar') return await runGas('apiSyncCalendar', payload);
         } catch (err) {
           showToast('Lỗi ghi Google Sheet: ' + (err.message || err), 'err');
           return null;
@@ -854,14 +1008,64 @@
       } catch (err) { return null; }
     }
 
+    async function runCalendarSync(fromDashboard = false) {
+      if (!hasGasBridge() && !state.apiUrl) {
+        showToast('Hãy mở từ link Apps Script Web App hoặc cấu hình API URL ở tab Kết nối để đồng bộ Google Calendar.', 'warn');
+        if (!fromDashboard) switchTab('settings');
+        return;
+      }
+
+      const btns = [document.getElementById('dashSyncCalendarBtn'), document.getElementById('runCalSyncBtn')].filter(Boolean);
+      btns.forEach(b => { b.disabled = true; b.dataset.orig = b.textContent; b.textContent = '⏳ Đang quét Google Calendar...'; });
+
+      try {
+        const fromDate = document.getElementById('calSyncFrom')?.value || '';
+        const toDate = document.getElementById('calSyncTo')?.value || '';
+        const forceIncludeToday = Boolean(document.getElementById('calSyncForceToday')?.checked);
+
+        const res = await postToApi({
+          action: 'sync_calendar',
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
+          forceIncludeToday
+        });
+
+        if (res && res.status === 'ok' && res.sync && res.sync.ok) {
+          const s = res.sync;
+          if (res.data) applyServerDashboardData(res.data);
+
+          const box = document.getElementById('calSyncResultBox');
+          if (box) {
+            box.classList.remove('hidden');
+            box.innerHTML = `
+              <div style="font-weight:700;color:#0f766e;margin-bottom:4px;">✅ Đã đồng bộ lịch "${s.calendarName || 'Google Calendar'}" (${s.rangeFrom} → ${s.rangeTo})</div>
+              <div>• Đã tự động <strong>+ Thu nhập vào Sổ</strong>: <strong>${s.addedCount} buổi</strong> (+${formatVND(s.addedTotalAmount)}) — gồm 🎤 Đi hát: <strong>${s.addedSingCount} buổi (+${formatVND(s.addedSingAmount)})</strong>, 🎹 Đi dạy: <strong>${s.addedTeachCount} buổi (+${formatVND(s.addedTeachAmount)})</strong>.</div>
+              <div>• Lịch sắp tới đồng bộ vào Kế hoạch: <strong>${s.upcomingSyncedCount} buổi</strong> (Dự kiến Đi hát +${formatVND(s.upcomingSingAmount)}, Đi dạy +${formatVND(s.upcomingTeachAmount)}).</div>
+            `;
+          }
+
+          if (s.addedCount > 0) {
+            showToast(`🎉 Đã cộng ${s.addedCount} buổi Đi hát/Đi dạy (+${formatVND(s.addedTotalAmount)}) từ Lịch vào Sổ!`, 'ok');
+          } else {
+            showToast(`✅ Đã đồng bộ Lịch (${s.upcomingSyncedCount} buổi sắp tới, không có buổi mới chưa cộng).`, 'ok');
+          }
+        } else {
+          const errMsg = res?.sync?.error || res?.message || 'Hãy kiểm tra quyền truy cập Google Calendar trong Apps Script (chạy setupTriggers).';
+          showToast('Lỗi đồng bộ Lịch: ' + errMsg, 'err');
+        }
+      } finally {
+        btns.forEach(b => { b.disabled = false; if (b.dataset.orig) b.textContent = b.dataset.orig; });
+      }
+    }
+
     function updateSyncBadge() {
       const el = document.getElementById('syncStatusBadge');
       if (hasGasBridge()) {
         el.className = 'status-pill connected';
-        el.innerHTML = '<span class="dot"></span><span>Nối trực tiếp Sheet</span>';
+        el.innerHTML = '<span class="dot"></span><span>Nối trực tiếp Sheet &amp; Lịch</span>';
       } else if (state.apiUrl) {
         el.className = 'status-pill connected';
-        el.innerHTML = '<span class="dot"></span><span>Đã nối Sheet API</span>';
+        el.innerHTML = '<span class="dot"></span><span>Đã nối Sheet &amp; Lịch API</span>';
       } else {
         el.className = 'status-pill';
         el.innerHTML = '<span class="dot"></span><span>Chế độ Demo</span>';
@@ -869,6 +1073,7 @@
     }
 
     function ensureMonthOption(monthKey) {
+      if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return;
       ['dashboardMonthSelect', 'filterMonth'].forEach(id => {
         const sel = document.getElementById(id);
         if (!Array.from(sel.options).some(o => o.value === monthKey)) {
@@ -882,7 +1087,7 @@
     }
 
     async function addTransaction(tx) {
-      const id = 'GD-' + tx.date.replace(/-/g, '') + '-' + String(Date.now()).slice(-3);
+      const id = tx.id || ('GD-' + tx.date.replace(/-/g, '') + '-' + String(Date.now()).slice(-3));
       const newTx = { id, date: tx.date, month: tx.date.substring(0, 7), type: tx.type, category: tx.category, amount: Number(tx.amount), note: tx.note || '', source: tx.source || 'WebApp' };
       state.transactions.unshift(newTx);
       ensureMonthOption(newTx.month);
@@ -904,23 +1109,78 @@
     }
 
     async function addEvent(ev) {
+      const category = ev.category || inferEventCategory(ev);
       const id = 'SK-' + ev.date.replace(/-/g, '') + '-' + String(Date.now()).slice(-3);
-      const newEv = { id, date: ev.date, name: ev.name, type: ev.type || 'Sự kiện chung', amount: Number(ev.amount || 0), status: 'Sắp diễn ra', note: ev.note || '' };
+      const timeNote = ev.startTime ? `Giờ: ${ev.startTime}` : '';
+      const combinedNote = [timeNote, ev.note || ''].filter(Boolean).join(' • ');
+      const newEv = {
+        id,
+        date: ev.date,
+        name: ev.name,
+        type: ev.type || 'Thu dự kiến',
+        category,
+        amount: Number(ev.amount || 0),
+        status: 'Sắp diễn ra',
+        note: combinedNote
+      };
       state.events.push(newEv);
       saveState(); renderAll();
-      showToast(`Đã thêm sự kiện "${newEv.name}" ngày ${newEv.date}!`, 'ok');
-      if (hasGasBridge() || state.apiUrl) await postToApi({ action: 'add_event', ...newEv });
+
+      if (hasGasBridge() || state.apiUrl) {
+        const res = await postToApi({
+          action: 'add_event',
+          ...newEv,
+          startTime: ev.startTime || '',
+          syncToCalendar: ev.syncToCalendar !== false
+        });
+        if (res && res.event) {
+          const idx = state.events.findIndex(item => item.id === id);
+          if (idx !== -1) state.events[idx] = res.event;
+          saveState(); renderAll();
+          if (res.event.calendarCreated) {
+            showToast(`📅 Đã lưu & tạo lịch "${newEv.name}" trên Google Calendar!`, 'ok');
+            return;
+          }
+        }
+      }
+      showToast(`Đã thêm lịch "${newEv.name}" (${category}) ngày ${newEv.date}!`, 'ok');
     }
 
     async function completeEventAndConvert(id) {
       const ev = state.events.find(e => e.id === id);
       if (!ev) return;
+
+      if (hasGasBridge() || state.apiUrl) {
+        const res = await postToApi({ action: 'complete_event', id });
+        if (res && res.status === 'ok') {
+          if (res.data) {
+            applyServerDashboardData(res.data);
+          } else {
+            ev.status = 'Đã hoàn thành';
+            if (res.transaction) state.transactions.unshift(res.transaction);
+            saveState(); renderAll();
+          }
+          const cat = inferEventCategory(ev);
+          showToast(`✅ Đã chốt "${ev.name}" vào danh mục ${cat} (+${formatVND(ev.amount)})!`, 'ok');
+          return;
+        }
+      }
+
       ev.status = 'Đã hoàn thành';
       saveState();
-      if (hasGasBridge() || state.apiUrl) await postToApi({ action: 'update_event_status', id, status: 'Đã hoàn thành' });
       if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
         const isInc = ev.type.includes('Thu');
-        await addTransaction({ date: ev.date, type: isInc ? 'Thu nhập' : 'Chi tiêu', category: isInc ? 'Thu nhập khác' : 'Khác', amount: ev.amount, note: `Chốt sự kiện: ${ev.name}`, source: 'Kế hoạch tuần tới' });
+        const cat = inferEventCategory(ev);
+        const txId = String(ev.id).startsWith('CALSK-') ? String(ev.id).replace(/^CALSK-/, 'CAL-') : undefined;
+        await addTransaction({
+          id: txId,
+          date: ev.date,
+          type: isInc ? 'Thu nhập' : 'Chi tiêu',
+          category: cat || (isInc ? 'Thu nhập khác' : 'Khác'),
+          amount: ev.amount,
+          note: `Chốt lịch: ${ev.name}`,
+          source: String(ev.id).startsWith('CALSK-') ? 'Google Calendar' : 'Kế hoạch tuần tới'
+        });
       } else {
         renderAll();
         showToast(`Đã đánh dấu hoàn thành "${ev.name}".`, 'info');
@@ -941,6 +1201,7 @@
     }
 
     function renderAll() {
+      ensureMonthOption(state.selectedMonth);
       renderDashboard();
       renderTxTable();
       renderEventsTab();
@@ -952,14 +1213,41 @@
       const curM = state.selectedMonth;
       const prevM = getPrevMonth(curM);
       let inc = 0, exp = 0, prevExp = 0;
+      let singInc = 0, singCnt = 0, teachInc = 0, teachCnt = 0;
       const catMap = {};
 
       state.transactions.forEach(t => {
         if (t.month === curM) {
-          if (t.type === 'Thu nhập') inc += t.amount;
-          else { exp += t.amount; catMap[t.category] = (catMap[t.category] || 0) + t.amount; }
+          if (t.type === 'Thu nhập') {
+            inc += t.amount;
+            if (t.category === 'Đi hát') { singInc += t.amount; singCnt++; }
+            else if (t.category === 'Đi dạy') { teachInc += t.amount; teachCnt++; }
+          } else {
+            exp += t.amount;
+            catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+          }
         } else if (t.month === prevM && t.type === 'Chi tiêu') prevExp += t.amount;
       });
+
+      const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
+      let upSingAmt = 0, upTeachAmt = 0;
+      upcoming.forEach(ev => {
+        const c = inferEventCategory(ev);
+        if (ev.type.includes('Thu')) {
+          if (c === 'Đi hát') upSingAmt += Number(ev.amount || 0);
+          else if (c === 'Đi dạy') upTeachAmt += Number(ev.amount || 0);
+        }
+      });
+
+      const otherInc = Math.max(0, inc - singInc - teachInc);
+      const vocalShare = inc > 0 ? Math.round(((singInc + teachInc) / inc) * 100) : 0;
+
+      document.getElementById('kpiSingIncome').textContent = formatVND(singInc);
+      document.getElementById('kpiSingMeta').textContent = `${singCnt} buổi đã thu • Sắp tới: +${formatVND(upSingAmt)}`;
+      document.getElementById('kpiTeachIncome').textContent = formatVND(teachInc);
+      document.getElementById('kpiTeachMeta').textContent = `${teachCnt} buổi đã thu • Sắp tới: +${formatVND(upTeachAmt)}`;
+      document.getElementById('kpiOtherIncome').textContent = formatVND(otherInc);
+      document.getElementById('kpiIncomeShareMeta').textContent = `Đi hát + Đi dạy chiếm ${vocalShare}% tổng thu tháng`;
 
       const net = inc - exp;
       const pct = state.totalLimit > 0 ? Math.round((exp / state.totalLimit) * 100) : 0;
@@ -998,35 +1286,39 @@
       // Recent Tx
       const recent = state.transactions.filter(t => t.month === curM).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
       document.getElementById('recentTxList').innerHTML = recent.length
-        ? recent.map(t => `
-          <div class="list-row">
-            <div>
-              <strong>${t.category}</strong> <span class="pill pill-slate">${t.source}</span>
-              <div class="card-sub">${t.date} • ${t.note || 'Không có ghi chú'}</div>
-            </div>
-            <strong class="${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</strong>
-          </div>
-        `).join('')
+        ? recent.map(t => {
+            const catIcon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
+            return `
+              <div class="list-row">
+                <div>
+                  <strong>${catIcon}${t.category}</strong> <span class="pill ${t.source === 'Google Calendar' ? 'pill-blue' : 'pill-slate'}">${t.source}</span>
+                  <div class="card-sub">${t.date} • ${t.note || 'Không có ghi chú'}</div>
+                </div>
+                <strong class="${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</strong>
+              </div>
+            `;
+          }).join('')
         : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có giao dịch trong tháng này.</div>';
 
       // Upcoming events preview
-      const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
       document.getElementById('navEventCount').textContent = upcoming.length;
       document.getElementById('dashboardEventsList').innerHTML = upcoming.length
         ? upcoming.slice(0, 4).map(ev => {
             const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi');
             const cd = getCountdown(ev.date);
+            const cat = inferEventCategory(ev);
+            const catBadge = cat === 'Đi hát' ? '<span class="pill pill-green">🎤 Đi hát</span>' : cat === 'Đi dạy' ? '<span class="pill pill-blue">🎹 Đi dạy</span>' : '';
             return `
               <div class="event-item ${isInc ? 'inc' : isExp ? 'exp' : ''}">
                 <div>
-                  <strong>${ev.name}</strong> <span class="pill ${cd.cls}">${cd.text}</span>
-                  <div class="card-sub">${ev.date} • ${ev.type}</div>
+                  <strong>${ev.name}</strong> ${catBadge} <span class="pill ${cd.cls}">${cd.text}</span>
+                  <div class="card-sub">${ev.date} • ${ev.note || ev.type}</div>
                 </div>
                 <strong class="${isInc ? 'text-green' : isExp ? 'text-red' : ''}">${ev.amount > 0 ? (isInc ? '+' : '-') + formatVND(ev.amount) : '-'}</strong>
               </div>
             `;
           }).join('')
-        : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có sự kiện nào tuần tới.</div>';
+        : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có lịch diễn / dạy sắp tới. Bấm "Đồng bộ Lịch" để quét từ Google Calendar.</div>';
     }
 
     function renderCharts(curM, catMap) {
@@ -1079,54 +1371,85 @@
         .sort((a, b) => b.date.localeCompare(a.date));
 
       document.getElementById('txTableBody').innerHTML = rows.length
-        ? rows.map(t => `
-          <tr>
-            <td>${t.date}</td>
-            <td><span class="pill ${t.type === 'Thu nhập' ? 'pill-green' : 'pill-slate'}">${t.category}</span></td>
-            <td>${t.note || '-'}</td>
-            <td style="color:var(--muted);font-size:12px;">${t.source}</td>
-            <td class="text-right ${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}" style="font-weight:700;">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</td>
-            <td class="text-center"><button type="button" class="btn btn-outline btn-sm del-tx-btn" data-del-id="${t.id}">Xóa</button></td>
-          </tr>
-        `).join('')
+        ? rows.map(t => {
+            const pillCls = t.category === 'Đi dạy' ? 'pill-blue' : (t.type === 'Thu nhập' ? 'pill-green' : 'pill-slate');
+            const icon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
+            return `
+              <tr>
+                <td>${t.date}</td>
+                <td><span class="pill ${pillCls}">${icon}${t.category}</span></td>
+                <td>${t.note || '-'}</td>
+                <td style="color:var(--muted);font-size:12px;">${t.source}</td>
+                <td class="text-right ${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}" style="font-weight:700;">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</td>
+                <td class="text-center"><button type="button" class="btn btn-outline btn-sm del-tx-btn" data-del-id="${t.id}">Xóa</button></td>
+              </tr>
+            `;
+          }).join('')
         : '<tr><td colspan="6" class="text-center" style="padding:20px;color:var(--muted);">Không có giao dịch phù hợp.</td></tr>';
     }
 
     function renderEventsTab() {
-      const filter = document.getElementById('filterEventStatus').value;
-      let pInc = 0, pExp = 0;
+      const statusFilter = document.getElementById('filterEventStatus').value;
+      const catFilter = document.getElementById('filterEventCategory')?.value || 'ALL';
+      let pInc = 0, pExp = 0, pSing = 0, pSingCnt = 0, pTeach = 0, pTeachCnt = 0;
+
       state.events.filter(e => e.status === 'Sắp diễn ra').forEach(e => {
-        if (e.type.includes('Thu')) pInc += Number(e.amount || 0);
-        else if (e.type.includes('Chi')) pExp += Number(e.amount || 0);
+        const amt = Number(e.amount || 0);
+        const cat = inferEventCategory(e);
+        if (e.type.includes('Thu')) {
+          pInc += amt;
+          if (cat === 'Đi hát') { pSing += amt; pSingCnt++; }
+          else if (cat === 'Đi dạy') { pTeach += amt; pTeachCnt++; }
+        } else if (e.type.includes('Chi')) pExp += amt;
       });
+
+      document.getElementById('evKpiSing').textContent = formatVND(pSing);
+      document.getElementById('evKpiSingSub').textContent = `${pSingCnt} show sắp tới`;
+      document.getElementById('evKpiTeach').textContent = formatVND(pTeach);
+      document.getElementById('evKpiTeachSub').textContent = `${pTeachCnt} buổi dạy sắp tới`;
       document.getElementById('evKpiIncome').textContent = formatVND(pInc);
       document.getElementById('evKpiExpense').textContent = formatVND(pExp);
       const net = document.getElementById('evKpiNet');
       net.textContent = formatVND(pInc - pExp);
-      net.className = 'kpi-value ' + (pInc - pExp >= 0 ? 'text-teal' : 'text-red');
+      net.className = (pInc - pExp >= 0 ? 'text-teal' : 'text-red');
 
-      const list = state.events.filter(e => filter === 'ALL' || e.status === filter).sort((a, b) => a.date.localeCompare(b.date));
+      const list = state.events
+        .filter(e => statusFilter === 'ALL' || e.status === statusFilter)
+        .filter(e => {
+          if (catFilter === 'ALL') return true;
+          const cat = inferEventCategory(e);
+          if (catFilter === 'OTHER') return cat !== 'Đi hát' && cat !== 'Đi dạy';
+          return cat === catFilter;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
       document.getElementById('eventsListContainer').innerHTML = list.length
         ? list.map(ev => {
             const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi'), done = ev.status === 'Đã hoàn thành';
             const cd = getCountdown(ev.date);
+            const cat = inferEventCategory(ev);
+            const catCls = cat === 'Đi hát' ? 'pill-green' : cat === 'Đi dạy' ? 'pill-blue' : 'pill-slate';
+            const catIcon = cat === 'Đi hát' ? '🎤 ' : cat === 'Đi dạy' ? '🎹 ' : '';
+            const fromCal = String(ev.id || '').startsWith('CALSK-') || String(ev.note || '').includes('Google Calendar');
             return `
               <div class="event-item ${isInc ? 'inc' : isExp ? 'exp' : ''} ${done ? 'done' : ''}">
                 <div>
                   <strong>${ev.name}</strong>
+                  <span class="pill ${catCls}">${catIcon}${cat}</span>
+                  ${fromCal ? '<span class="pill pill-slate">📅 Calendar</span>' : ''}
                   <span class="pill ${cd.cls}">${cd.text}</span>
                   <span class="pill ${done ? 'pill-green' : 'pill-slate'}">${ev.status}</span>
                   <div class="card-sub">${ev.date} • ${ev.type}${ev.note ? ' • ' + ev.note : ''}</div>
                 </div>
                 <div class="flex-row">
                   <strong class="${isInc ? 'text-green' : isExp ? 'text-red' : ''}">${ev.amount > 0 ? (isInc ? '+' : '-') + formatVND(ev.amount) : 'Không phát sinh'}</strong>
-                  ${!done ? `<button type="button" class="btn btn-primary btn-sm complete-ev-btn" data-complete-ev="${ev.id}">Chốt vào Sổ</button>` : ''}
+                  ${!done ? `<button type="button" class="btn btn-primary btn-sm complete-ev-btn" data-complete-ev="${ev.id}">+ Chốt vào Sổ</button>` : ''}
                   <button type="button" class="btn btn-outline btn-sm del-ev-btn" data-del-ev="${ev.id}">Xóa</button>
                 </div>
               </div>
             `;
           }).join('')
-        : '<div class="card-sub" style="padding:18px 0;text-align:center;">Không có sự kiện nào phù hợp.</div>';
+        : '<div class="card-sub" style="padding:18px 0;text-align:center;">Không có lịch sự kiện nào phù hợp.</div>';
     }
 
     function renderBudgets() {
@@ -1165,7 +1488,7 @@
         <div class="flex-between"><span>Tháng đang xem:</span><strong>${curM}</strong></div>
         <div class="flex-between"><span>Tổng Thu:</span><strong class="text-green">${formatVND(mInc)}</strong></div>
         <div class="flex-between"><span>Tổng Chi:</span><strong class="text-red">${formatVND(mExp)}</strong></div>
-        <div class="flex-between"><span>Sự kiện tuần tới:</span><strong class="text-teal">${upcomingCount} sự kiện</strong></div>
+        <div class="flex-between"><span>Lịch sắp diễn ra:</span><strong class="text-teal">${upcomingCount} buổi</strong></div>
       `;
     }
 
@@ -1188,10 +1511,13 @@
       if (!val) { bar.classList.add('hidden'); return; }
       const p = parseVoiceCommand(val);
       bar.classList.remove('hidden');
+      const timeTag = p.startTime ? `<span class="ptag">⏰ ${p.startTime}</span>` : '';
       document.getElementById('nlpPreviewTags').innerHTML = p.isEvent
-        ? `<span class="ptag">📆 Sự kiện tuần tới</span><span class="ptag">📅 ${p.date} (${p.dateLabel})</span><span class="ptag">${p.eventType}: ${formatVND(p.amount)}</span>`
+        ? `<span class="ptag">📆 Lịch sắp tới</span><span class="ptag">📅 ${p.date} (${p.dateLabel})</span>${timeTag}<span class="ptag">🏷️ ${p.category}</span><span class="ptag">${p.eventType}: ${formatVND(p.amount)}</span>`
         : `<span class="ptag">📅 ${p.date} (${p.dateLabel})</span><span class="ptag">🏷️ ${p.category}</span><span class="ptag">${p.type === 'Thu nhập' ? '+' : '-'}${p.amount > 0 ? formatVND(p.amount) : 'Chưa rõ số tiền'}</span>`;
-      document.getElementById('nlpTargetHint').textContent = p.isEvent ? 'Ghi vào tab KeHoach_SuKien' : 'Ghi vào tab GiaoDich';
+      document.getElementById('nlpTargetHint').textContent = p.isEvent
+        ? 'Ghi vào KeHoach_SuKien + Google Calendar'
+        : 'Ghi thẳng vào tab GiaoDich';
     }
 
     function setupVoice() {
@@ -1217,10 +1543,20 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       updateCategoryDropdown();
-      const todayIso = formatDateISO(new Date());
+      const now = new Date();
+      const todayIso = formatDateISO(now);
+      ensureMonthOption(state.selectedMonth);
+      document.getElementById('dashboardMonthSelect').value = state.selectedMonth;
+
       document.getElementById('txDate').value = todayIso;
-      const nextD = new Date(); nextD.setDate(nextD.getDate() + 4);
+      const nextD = new Date(); nextD.setDate(nextD.getDate() + 3);
       document.getElementById('evDate').value = formatDateISO(nextD);
+
+      const monthFirst = new Date(now.getFullYear(), now.getMonth(), 1);
+      const syncAhead = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 21);
+      document.getElementById('calSyncFrom').value = formatDateISO(monthFirst);
+      document.getElementById('calSyncTo').value = formatDateISO(syncAhead);
+
       document.getElementById('apiUrlInput').value = state.apiUrl;
       document.getElementById('apiKeyInput').value = state.apiKey;
 
@@ -1229,6 +1565,25 @@
       document.getElementById('goToEventsBtn').addEventListener('click', () => switchTab('events'));
       document.getElementById('viewBudgetAlertBtn').addEventListener('click', () => switchTab('budgets'));
       document.getElementById('dashboardMonthSelect').addEventListener('change', e => { state.selectedMonth = e.target.value; renderAll(); });
+
+      document.getElementById('dashSyncCalendarBtn').addEventListener('click', () => runCalendarSync(true));
+      document.getElementById('runCalSyncBtn').addEventListener('click', () => runCalendarSync(false));
+
+      document.getElementById('quickAddSingBtn').addEventListener('click', () => {
+        const vInput = document.getElementById('voiceCommandInput');
+        vInput.value = 'Hôm nay đi hát phòng trà ';
+        updateVoicePreview();
+        vInput.focus();
+        showToast('Nhập thêm tên quán & số tiền (VD: Trixie 2tr) rồi bấm Ghi nhận!', 'info');
+      });
+
+      document.getElementById('quickAddTeachBtn').addEventListener('click', () => {
+        const vInput = document.getElementById('voiceCommandInput');
+        vInput.value = 'Hôm nay đi dạy thanh nhạc ';
+        updateVoicePreview();
+        vInput.focus();
+        showToast('Nhập thêm học viên / ca dạy & học phí (VD: 500k) rồi bấm Ghi nhận!', 'info');
+      });
 
       const vInput = document.getElementById('voiceCommandInput');
       vInput.addEventListener('input', updateVoicePreview);
@@ -1239,9 +1594,19 @@
         const text = vInput.value.trim();
         if (!text) return showToast('Vui lòng nhập hoặc nói lệnh trước.', 'warn');
         const p = parseVoiceCommand(text);
-        if (p.isEvent) addEvent({ date: p.date, name: text, type: p.eventType, amount: p.amount, note: 'Từ lệnh giọng nói' });
-        else {
-          if (!p.amount) return showToast('Chưa nhận diện được số tiền (VD: 50k, 1.5tr).', 'err');
+        if (p.isEvent) {
+          addEvent({
+            date: p.date,
+            startTime: p.startTime,
+            name: text,
+            type: p.eventType,
+            category: p.category,
+            amount: p.amount,
+            note: 'Từ lệnh giọng nói',
+            syncToCalendar: true
+          });
+        } else {
+          if (!p.amount) return showToast('Chưa nhận diện được số tiền (VD: 500k, 1.5tr).', 'err');
           addTransaction({ date: p.date, type: p.type, category: p.category, amount: p.amount, note: text, source: 'Voice WebApp' });
         }
         vInput.value = ''; updateVoicePreview();
@@ -1261,19 +1626,35 @@
         document.getElementById('txAmount').value = ''; document.getElementById('txNote').value = '';
       });
 
+      document.getElementById('evCategory').addEventListener('change', e => {
+        const cat = e.target.value;
+        if (['Đi hát', 'Đi dạy', 'Lương', 'Thu nhập khác'].includes(cat)) {
+          document.getElementById('evType').value = 'Thu dự kiến';
+        } else if (cat === 'Giải trí') {
+          document.getElementById('evType').value = 'Chi dự kiến';
+        }
+      });
+
       document.getElementById('manualEventForm').addEventListener('submit', e => {
         e.preventDefault();
         addEvent({
           date: document.getElementById('evDate').value,
+          startTime: document.getElementById('evStartTime').value,
           name: document.getElementById('evName').value.trim(),
+          category: document.getElementById('evCategory').value,
           type: document.getElementById('evType').value,
           amount: Number(document.getElementById('evAmount').value || 0),
-          note: document.getElementById('evNote').value.trim()
+          note: document.getElementById('evNote').value.trim(),
+          syncToCalendar: document.getElementById('evSyncToCal').checked
         });
-        document.getElementById('evName').value = ''; document.getElementById('evAmount').value = ''; document.getElementById('evNote').value = '';
+        document.getElementById('evName').value = '';
+        document.getElementById('evAmount').value = '';
+        document.getElementById('evNote').value = '';
+        document.getElementById('evStartTime').value = '';
       });
 
       document.getElementById('filterEventStatus').addEventListener('change', renderEventsTab);
+      document.getElementById('filterEventCategory').addEventListener('change', renderEventsTab);
       document.getElementById('eventsListContainer').addEventListener('click', e => {
         const doneBtn = e.target.closest('.complete-ev-btn');
         if (doneBtn) return completeEventAndConvert(doneBtn.dataset.completeEv);

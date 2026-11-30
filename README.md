@@ -11,6 +11,10 @@ Hệ thống quản lý thu chi cá nhân kết hợp **Google Sheets**, **Googl
   - `TongHop_Thang`: So sánh thu chi và biến động hằng tháng.
   - `KeHoach_SuKien`: Lịch sự kiện và dự kiến thu chi tuần tới.
   - `CauHinh`: Email nhận thông báo và cấu hình cảnh báo.
+- **Đồng bộ Google Calendar 2 chiều & Tự động + Thu nhập Đi hát / Đi dạy**:
+  - Ghi lịch trên điện thoại theo cú pháp `Tên quán (2tr)`, `Dạy bé Minh (400k)` hoặc tự nhiên như `Đi dạy thanh nhạc 500k`, `Show cưới 3tr`.
+  - **Tự động cộng thu nhập (`+ Thu nhập`)** vào danh mục `Đi hát` / `Đi dạy` trong tab `GiaoDich` ngay khi buổi diễn / buổi dạy kết thúc (quét định kỳ mỗi 15 phút hoặc bấm nút **Đồng bộ Lịch** trên WebApp, có mã hash chống cộng trùng tuyệt đối).
+  - **Đồng bộ lịch sắp tới** vào tab `KeHoach_SuKien` và hỗ trợ tạo lịch ngược từ WebApp / Voice / MCP lên thẳng Google Calendar.
 - **Tự động gửi Gmail**:
   - Cảnh báo vượt hạn mức (kiểm tra định kỳ mỗi 15 phút).
   - Báo cáo Chủ Nhật 20:00 gồm tổng kết 7 ngày, so sánh tháng, hạn mức và dự báo thu nhập **Đi hát / Đi dạy** tuần tới quét từ Google Calendar theo cú pháp `Tên quán (số tiền)`.
