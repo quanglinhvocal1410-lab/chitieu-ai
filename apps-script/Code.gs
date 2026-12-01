@@ -136,7 +136,7 @@ function doGet(e) {
       forceIncludeToday: params.includeToday === '1' || params.includeToday === 'true'
     });
     return jsonResponse_({
-      status: 'ok',
+      status: sync.ok ? 'ok' : 'error',
       sync: sync,
       data: getFullDashboardData_()
     });
@@ -228,7 +228,7 @@ function doPost(e) {
     if (action === 'sync_calendar') {
       const sync = syncCalendarIncome_(payload);
       return jsonResponse_({
-        status: 'ok',
+        status: sync.ok ? 'ok' : 'error',
         sync: sync,
         data: getFullDashboardData_({ skipCache: true })
       });
@@ -485,7 +485,8 @@ function syncCalendarManual() {
   const sync = syncCalendarIncome_({ autoMode: false });
   try {
     if (!sync.ok) {
-      SpreadsheetApp.getUi().alert('⚠️ Không thể đồng bộ Google Calendar:\n' + (sync.error || 'Chưa cấp quyền đọc Lịch.'));
+      const prefix = sync.alreadySynced ? '⛔ Không thể đồng bộ lại!\n\n' : '⚠️ Không thể đồng bộ Google Calendar:\n';
+      SpreadsheetApp.getUi().alert(prefix + (sync.error || 'Chưa cấp quyền đọc Lịch.'));
       return;
     }
     SpreadsheetApp.getUi().alert(
@@ -1288,6 +1289,19 @@ function getTargetCalendar_() {
   return CalendarApp.getDefaultCalendar();
 }
 
+function getCalendarsToScan_() {
+  const cfg = getConfig_();
+  const explicitCalId = String(cfg.CalendarId || '').trim();
+  if (explicitCalId) {
+    return [getTargetCalendar_()];
+  }
+  try {
+    const owned = CalendarApp.getAllOwnedCalendars() || [];
+    if (owned.length) return owned;
+  } catch (e) {}
+  return [getTargetCalendar_()];
+}
+
 function makeCalSyncHash_(calEventId, startSlot) {
   const raw = String(calEventId || '') + '|' + String(startSlot || '');
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw, Utilities.Charset.UTF_8);
@@ -1397,7 +1411,18 @@ function parseCalendarIncomeEvent_(ev) {
   }
 
   const teachMatched = isTeachText_(combinedLower);
-  const singMatched = isSingText_(combinedLower);
+  let evColor = '';
+  try {
+    evColor = String(ev.getColor() || '');
+  } catch (e) {}
+  const isRedCalendarColor =
+    evColor === '11' ||
+    evColor === '4' ||
+    (CalendarApp.EventColor && (
+      evColor === String(CalendarApp.EventColor.RED) ||
+      evColor === String(CalendarApp.EventColor.FLAMINGO)
+    ));
+  const singMatched = isSingText_(combinedLower) || (isRedCalendarColor && !teachMatched);
 
   if (amount <= 0 && (teachMatched || singMatched)) {
     amount = parseExplicitCurrencyAmount_(title);
@@ -1462,7 +1487,58 @@ function parseExplicitCurrencyAmount_(text) {
   if (kMatch) return Math.round(parseFloat(kMatch[1].replace(',', '.')) * 1000);
   if (dotVnd) return parseInt(dotVnd[1].replace(/[.,]/g, ''), 10);
   if (explicitVnd) return parseInt(explicitVnd[1], 10);
+
+  // Hỗ trợ số viết tắt kiểu "A2 400" -> 400k, "Trixie 1500" -> 1.500k (bỏ qua giờ 19h30, ngày 15/12, năm 2026)
+  const bareTokens = [];
+  const re = /(?:^|[\s,;:\-–])(\d{2,4})(?=$|[\s,;.])/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const numStr = m[1];
+    const startIdx = m.index + m[0].length - numStr.length;
+    const prevChar = startIdx > 0 ? s[startIdx - 1] : '';
+    const afterStr = s.slice(startIdx + numStr.length);
+    if (prevChar === '/' || prevChar === '.' || prevChar === 'h') continue;
+    if (/^\s*(?:h|giờ|phút|p|\/|:|tháng|năm)\b/.test(afterStr)) continue;
+    const num = parseInt(numStr, 10);
+    if (num >= 50 && !(num >= 2020 && num <= 2035)) {
+      bareTokens.push(num * 1000);
+    }
+  }
+  if (bareTokens.length > 0) {
+    return bareTokens[bareTokens.length - 1];
+  }
   return 0;
+}
+
+/**
+ * Xác định chu kỳ tuần của lịch đi hát (mỗi tuần tính từ Chủ Nhật tuần này -> Thứ 7 tuần sau,
+ * tương ứng lịch tuần Thứ 2 -> Chủ Nhật vì Chủ Nhật tuần này đã có lịch tuần sau).
+ */
+function getSingSyncWeekInfo_(refDate) {
+  const base = refDate ? new Date(refDate.getTime()) : new Date();
+  const y = Number(Utilities.formatDate(base, TIMEZONE, 'yyyy'));
+  const m = Number(Utilities.formatDate(base, TIMEZONE, 'MM')) - 1;
+  const d = Number(Utilities.formatDate(base, TIMEZONE, 'dd'));
+  const localDay = new Date(y, m, d);
+  const dow = localDay.getDay(); // 0=CN, 1=T2 ... 6=T7
+  const cycleStart = new Date(y, m, d - dow);
+  const schedMon = new Date(cycleStart.getFullYear(), cycleStart.getMonth(), cycleStart.getDate() + 1);
+  const schedSun = new Date(cycleStart.getFullYear(), cycleStart.getMonth(), cycleStart.getDate() + 7);
+
+  const weekKey = formatDate_(cycleStart);
+  const monLabel = Utilities.formatDate(schedMon, TIMEZONE, 'dd/MM');
+  const sunLabel = Utilities.formatDate(schedSun, TIMEZONE, 'dd/MM/yyyy');
+  return {
+    weekKey: weekKey,
+    weekLabel: monLabel + ' - ' + sunLabel
+  };
+}
+
+function formatVietnameseFullDate_(d) {
+  const dd = Utilities.formatDate(d, TIMEZONE, 'dd');
+  const mm = Utilities.formatDate(d, TIMEZONE, 'MM');
+  const yyyy = Utilities.formatDate(d, TIMEZONE, 'yyyy');
+  return 'ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy;
 }
 
 /**
@@ -1477,6 +1553,10 @@ function syncCalendarIncome_(options) {
 
   const summary = {
     ok: false,
+    alreadySynced: false,
+    weekKey: '',
+    weekLabel: '',
+    syncedDateText: '',
     calendarName: '',
     rangeFrom: '',
     rangeTo: '',
@@ -1500,6 +1580,34 @@ function syncCalendarIncome_(options) {
     const now = new Date();
     const todayStr = formatDate_(now);
     const currentHour = Number(Utilities.formatDate(now, TIMEZONE, 'H'));
+    const props = PropertiesService.getScriptProperties();
+
+    let weekInfo = null;
+    let syncLockMap = {};
+    if (!autoMode) {
+      weekInfo = getSingSyncWeekInfo_(now);
+      try {
+        const parsedLock = JSON.parse(props.getProperty('SING_WEEKLY_SYNC_LOCK_V2') || '{}');
+        if (parsedLock && typeof parsedLock === 'object' && !Array.isArray(parsedLock)) {
+          syncLockMap = parsedLock;
+        }
+      } catch (e) {
+        syncLockMap = {};
+      }
+
+      const existingLock = syncLockMap[weekInfo.weekKey];
+      if (existingLock && existingLock.syncedDateText) {
+        summary.ok = false;
+        summary.alreadySynced = true;
+        summary.weekKey = weekInfo.weekKey;
+        summary.weekLabel = weekInfo.weekLabel;
+        summary.syncedDateText = existingLock.syncedDateText;
+        summary.error =
+          'Bạn đã đồng bộ tiền lịch đi hát tuần ' + weekInfo.weekLabel +
+          ' vào ' + existingLock.syncedDateText + '. Mỗi tuần chỉ được đồng bộ 1 lần.';
+        return summary;
+      }
+    }
 
     let rangeStart;
     if (opts.fromDate) {
@@ -1520,12 +1628,32 @@ function syncCalendarIncome_(options) {
       rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysForward, 23, 59, 59);
     }
 
-    const cal = getTargetCalendar_();
-    summary.calendarName = cal.getName();
+    const cfg = getConfig_();
+    const explicitCalId = String(cfg.CalendarId || '').trim();
+    let calendarsToScan = [];
+    if (explicitCalId) {
+      calendarsToScan = [getTargetCalendar_()];
+    } else {
+      try {
+        calendarsToScan = CalendarApp.getAllOwnedCalendars() || [];
+      } catch (e) {
+        calendarsToScan = [];
+      }
+      if (!calendarsToScan.length) {
+        calendarsToScan = [getTargetCalendar_()];
+      }
+    }
+
+    summary.calendarName = calendarsToScan.map(c => c.getName()).join(', ');
     summary.rangeFrom = formatDate_(rangeStart);
     summary.rangeTo = formatDate_(rangeEnd);
 
-    const calEvents = cal.getEvents(rangeStart, rangeEnd);
+    const calEvents = [];
+    calendarsToScan.forEach(c => {
+      try {
+        calEvents.push.apply(calEvents, c.getEvents(rangeStart, rangeEnd) || []);
+      } catch (e) {}
+    });
     summary.scannedCount = calEvents.length;
 
     const existingTxIds = getExistingTransactionIds_();
@@ -1542,7 +1670,6 @@ function syncCalendarIncome_(options) {
       }
     }
 
-    const props = PropertiesService.getScriptProperties();
     let syncedHistory = [];
     try {
       syncedHistory = JSON.parse(props.getProperty('CAL_AUTO_SYNCED_V1') || '[]');
@@ -1663,6 +1790,25 @@ function syncCalendarIncome_(options) {
       props.setProperty('CAL_AUTO_SYNCED_V1', JSON.stringify(syncedHistory));
     }
 
+    if (!autoMode && weekInfo && (summary.addedSingCount + summary.upcomingSingCount) > 0) {
+      const syncedDateText = formatVietnameseFullDate_(now);
+      syncLockMap[weekInfo.weekKey] = {
+        weekKey: weekInfo.weekKey,
+        weekLabel: weekInfo.weekLabel,
+        syncedDateText: syncedDateText,
+        singCount: summary.addedSingCount + summary.upcomingSingCount,
+        syncedAt: now.toISOString()
+      };
+      const lockKeys = Object.keys(syncLockMap).sort();
+      if (lockKeys.length > 12) {
+        lockKeys.slice(0, lockKeys.length - 12).forEach(k => { delete syncLockMap[k]; });
+      }
+      props.setProperty('SING_WEEKLY_SYNC_LOCK_V2', JSON.stringify(syncLockMap));
+      summary.weekKey = weekInfo.weekKey;
+      summary.weekLabel = weekInfo.weekLabel;
+      summary.syncedDateText = syncedDateText;
+    }
+
     SpreadsheetApp.flush();
     invalidateDashboardCache_();
     summary.ok = true;
@@ -1688,7 +1834,12 @@ function scanNextWeekCalendarIncome_(refDate) {
     nextSunEnd.setHours(23, 59, 59, 999);
 
     result.rangeLabel = formatDate_(nextMon) + ' đến ' + formatDate_(nextSunEnd);
-    const events = getTargetCalendar_().getEvents(nextMon, nextSunEnd);
+    const events = [];
+    getCalendarsToScan_().forEach(c => {
+      try {
+        events.push.apply(events, c.getEvents(nextMon, nextSunEnd) || []);
+      } catch (e) {}
+    });
 
     events.forEach(ev => {
       const parsed = parseCalendarIncomeEvent_(ev);
@@ -1725,7 +1876,8 @@ function parseAmountToken_(raw) {
   const trShort = s.match(/(\d+)\s*(?:tr|triệu)\s*(\d+)/);
   const trDec = s.match(/(\d+(?:[.,]\d+)?)\s*(?:tr|triệu)/);
   const kMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:k|nghìn|ngàn)/);
-  const rawMatch = s.match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,})/);
+  const rawMatch = s.match(/(\d{1,3}(?:[.,]\d{3})+|\d{5,})/);
+  const shortKMatch = s.match(/^(\d{2,4})$/);
   if (trShort) {
     const whole = parseInt(trShort[1], 10);
     const frac = parseInt(trShort[2], 10) / Math.pow(10, trShort[2].length);
@@ -1734,5 +1886,11 @@ function parseAmountToken_(raw) {
   if (trDec) return Math.round(parseFloat(trDec[1].replace(',', '.')) * 1000000);
   if (kMatch) return Math.round(parseFloat(kMatch[1].replace(',', '.')) * 1000);
   if (rawMatch) return parseInt(rawMatch[1].replace(/[.,]/g, ''), 10);
+  if (shortKMatch) {
+    const num = parseInt(shortKMatch[1], 10);
+    if (num >= 50 && !(num >= 2020 && num <= 2035)) {
+      return num * 1000;
+    }
+  }
   return 0;
 }
