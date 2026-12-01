@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,7 +24,13 @@
       --amber-bg: #fffbeb;
       --radius: 14px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
@@ -31,8 +38,16 @@
       line-height: 1.5;
       min-height: 100vh;
     }
-    .hidden { display: none !important; }
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
 
     /* Header */
     header {
@@ -42,6 +57,7 @@
       top: 0;
       z-index: 30;
     }
+
     .header-inner {
       display: flex;
       align-items: center;
@@ -50,250 +66,759 @@
       padding: 12px 0;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: var(--primary); color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 700;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .brand h1 { font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .brand p { font-size: 12px; color: var(--muted); }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
 
     nav {
-      display: flex; gap: 4px; background: #f1f5f9;
-      padding: 4px; border-radius: 12px; overflow-x: auto; max-width: 100%;
+      display: flex;
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      overflow-x: auto;
+      max-width: 100%;
     }
-    .nav-btn {
-      border: none; background: transparent; color: #475569;
-      padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; transition: 0.15s;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
-    .nav-btn:hover { background: #e2e8f0; color: var(--text); }
-    .nav-btn.active { background: var(--primary); color: #fff; }
-    .badge-count {
-      background: #ccfbf1; color: #115e59; font-size: 11px;
-      padding: 1px 7px; border-radius: 999px; font-weight: 700;
-    }
-    .nav-btn.active .badge-count { background: rgba(255,255,255,0.22); color: #fff; }
 
-    .header-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .reload-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      border: 1px solid #99f6e4; background: var(--primary-soft); color: var(--primary-dark);
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .reload-btn:hover:not(:disabled) { background: #ccfbf1; border-color: var(--primary); }
-    .reload-btn:active:not(:disabled) { transform: scale(0.97); }
-    .reload-btn:disabled { opacity: 0.7; cursor: wait; }
-    .reload-icon { display: inline-block; font-size: 14px; line-height: 1; }
-    .reload-btn.loading .reload-icon { animation: spin360 0.7s linear infinite; }
+
+    .nav-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .badge-count {
+      background: #ccfbf1;
+      color: #115e59;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active .badge-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .reload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #99f6e4;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+
+    .reload-btn:hover:not(:disabled) {
+      background: #ccfbf1;
+      border-color: var(--primary);
+    }
+
+    .reload-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .reload-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .reload-icon {
+      display: inline-block;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .reload-btn.loading .reload-icon {
+      animation: spin360 0.7s linear infinite;
+    }
+
     @keyframes spin360 {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     .status-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      border: 1px solid #fde68a; background: var(--amber-bg); color: #92400e;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #fde68a;
+      background: var(--amber-bg);
+      color: #92400e;
     }
+
     .status-pill.connected {
-      border-color: #a7f3d0; background: var(--green-bg); color: #065f46;
+      border-color: #a7f3d0;
+      background: var(--green-bg);
+      color: #065f46;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
-    .status-pill.connected .dot { background: #10b981; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    .status-pill.connected .dot {
+      background: #10b981;
+    }
 
     /* Main Layout */
-    main { padding: 20px 0 40px; }
-    .stack { display: flex; flex-direction: column; gap: 18px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px;
-      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    main {
+      padding: 20px 0 40px;
     }
-    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-    .card-sub { font-size: 12px; color: var(--muted); }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
 
     /* Hero Voice Box */
     .hero {
       background: linear-gradient(135deg, #115e59 0%, #0f766e 55%, #047857 100%);
-      color: #fff; border-radius: 18px; padding: 22px;
+      color: #fff;
+      border-radius: 18px;
+      padding: 22px;
       box-shadow: 0 10px 24px -14px rgba(15, 118, 110, 0.55);
     }
-    .hero-top {
-      display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
-    }
-    .hero-tag {
-      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
-      text-transform: uppercase; background: rgba(255,255,255,0.16);
-      padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;
-    }
-    .hero h2 { font-size: 19px; font-weight: 700; }
-    .month-select {
-      background: rgba(255,255,255,0.16); color: #fff;
-      border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
-      padding: 7px 12px; font-size: 13px; font-weight: 600; outline: none;
-    }
-    .month-select option { color: #0f172a; }
 
-    .voice-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .voice-input-wrap { position: relative; flex: 1; min-width: 240px; }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .hero h2 {
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .month-select {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .month-select option {
+      color: #0f172a;
+    }
+
+    .voice-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .voice-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+    }
+
     .voice-input {
-      width: 100%; border: none; border-radius: 12px;
-      padding: 13px 48px 13px 16px; font-size: 15px; font-weight: 500;
-      color: var(--text); outline: none;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 48px 13px 16px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      outline: none;
     }
+
     .mic-btn {
-      position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
-      width: 36px; height: 36px; border-radius: 9px; border: none;
-      background: var(--primary); color: #fff; cursor: pointer; font-size: 16px;
-      display: flex; align-items: center; justify-content: center;
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .mic-btn.listening { background: var(--red); animation: pulse 1.3s infinite; }
+
+    .mic-btn.listening {
+      background: var(--red);
+      animation: pulse 1.3s infinite;
+    }
+
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.55); }
-      70% { box-shadow: 0 0 0 12px rgba(220,38,38,0); }
-      100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+      0% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+      }
+
+      70% {
+        box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+      }
     }
+
     .btn {
-      border: none; border-radius: 11px; padding: 10px 16px;
-      font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.15s;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .btn-amber { background: #fbbf24; color: #0f172a; }
-    .btn-amber:hover { background: #fcd34d; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-dark { background: #0f172a; color: #fff; }
-    .btn-dark:hover { background: #1e293b; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-danger { background: var(--red); color: #fff; }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+    .btn-amber {
+      background: #fbbf24;
+      color: #0f172a;
+    }
+
+    .btn-amber:hover {
+      background: #fcd34d;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-outline:hover {
+      background: #f8fafc;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
 
     .preview-bar {
-      margin-top: 12px; background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
-      padding: 9px 14px; display: flex; justify-content: space-between;
-      align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px;
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 9px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
     }
-    .preview-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ptag { background: rgba(255,255,255,0.2); padding: 3px 9px; border-radius: 7px; font-weight: 600; }
 
-    .samples { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
-    .sample-chip {
-      border: none; background: rgba(255,255,255,0.16); color: #fff;
-      padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    .preview-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .sample-chip:hover { background: rgba(255,255,255,0.28); }
+
+    .ptag {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+
+    .samples {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .sample-chip {
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sample-chip:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
 
     /* Alert Banner */
     .alert-banner {
-      background: var(--red-bg); border: 1px solid #fecaca; border-radius: var(--radius);
-      padding: 14px 18px; display: flex; justify-content: space-between;
-      align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--red-bg);
+      border: 1px solid #fecaca;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .alert-banner h3 { font-size: 14px; color: #991b1b; }
-    .alert-banner p { font-size: 13px; color: #b91c1c; margin-top: 2px; }
+
+    .alert-banner h3 {
+      font-size: 14px;
+      color: #991b1b;
+    }
+
+    .alert-banner p {
+      font-size: 13px;
+      color: #b91c1c;
+      margin-top: 2px;
+    }
 
     /* Grids */
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .grid-charts { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-charts {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+
     @media (max-width: 900px) {
-      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-charts, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid-charts,
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
     }
+
     @media (max-width: 520px) {
-      .grid-4 { grid-template-columns: 1fr; }
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
     }
 
-    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
-    .kpi-value { font-size: 23px; font-weight: 800; margin-top: 6px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .text-green { color: var(--green); }
-    .text-red { color: var(--red); }
-    .text-teal { color: var(--primary); }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
 
-    .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
-    .progress-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.3s; }
+    .kpi-value {
+      font-size: 23px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
 
-    .chart-box { position: relative; height: 280px; width: 100%; margin-top: 12px; }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .text-green {
+      color: var(--green);
+    }
+
+    .text-red {
+      color: var(--red);
+    }
+
+    .text-teal {
+      color: var(--primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.3s;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 280px;
+      width: 100%;
+      margin-top: 12px;
+    }
 
     /* Forms */
-    .form-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-    @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
-    .input, select.input {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-      padding: 8px 11px; font-size: 13px; background: #fff; color: var(--text); outline: none;
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
     }
-    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+
+    @media (max-width: 900px) {
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .input,
+    select.input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
 
     /* Tables & Lists */
-    .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th {
-      text-align: left; padding: 10px 12px; background: #f8fafc;
-      border-bottom: 1px solid var(--border); font-size: 11px;
-      text-transform: uppercase; color: var(--muted);
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
     }
-    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
-    tr:hover td { background: #f8fafc; }
-    .text-right { text-align: right; }
-    .text-center { text-align: center; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
 
     .pill {
-      display: inline-block; padding: 2px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700;
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
     }
-    .pill-green { background: var(--green-bg); color: var(--green); }
-    .pill-red { background: var(--red-bg); color: var(--red); }
-    .pill-amber { background: var(--amber-bg); color: var(--amber); }
-    .pill-slate { background: #f1f5f9; color: #475569; }
-    .pill-blue { background: #eff6ff; color: #1d4ed8; }
+
+    .pill-green {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .pill-red {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .pill-amber {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .pill-slate {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .pill-blue {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
 
     .list-row {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; padding: 11px 0; border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid #f1f5f9;
     }
-    .list-row:last-child { border-bottom: none; }
+
+    .list-row:last-child {
+      border-bottom: none;
+    }
 
     .event-item {
-      border: 1px solid var(--border); border-left: 4px solid #6366f1;
-      border-radius: 12px; padding: 13px 15px; background: #fff;
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap;
+      border: 1px solid var(--border);
+      border-left: 4px solid #6366f1;
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .event-item.inc { border-left-color: var(--green); }
-    .event-item.exp { border-left-color: var(--red); }
-    .event-item.done { opacity: 0.65; }
+
+    .event-item.inc {
+      border-left-color: var(--green);
+    }
+
+    .event-item.exp {
+      border-left-color: var(--red);
+    }
+
+    .event-item.done {
+      opacity: 0.65;
+    }
 
     .budget-item {
-      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
     }
-    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .flex-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
     .toast-wrap {
-      position: fixed; bottom: 18px; right: 18px; z-index: 60;
-      display: flex; flex-direction: column; gap: 8px; max-width: 340px;
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
     }
+
     .toast {
-      padding: 11px 15px; border-radius: 11px; color: #fff; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.18); background: #0f766e;
+      padding: 11px 15px;
+      border-radius: 11px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      background: #0f766e;
     }
-    .toast.warn { background: #d97706; }
-    .toast.err { background: #dc2626; }
-    .toast.info { background: #334155; }
+
+    .toast.warn {
+      background: #d97706;
+    }
+
+    .toast.err {
+      background: #dc2626;
+    }
+
+    .toast.info {
+      background: #334155;
+    }
   </style>
 </head>
+
 <body>
   <header>
     <div class="container header-inner">
@@ -308,13 +833,15 @@
       <nav id="mainNav">
         <button type="button" class="nav-btn active" data-tab="dashboard">Tổng quan</button>
         <button type="button" class="nav-btn" data-tab="transactions">Giao dịch</button>
-        <button type="button" class="nav-btn" data-tab="events">Lịch &amp; Diễn/Dạy <span class="badge-count" id="navEventCount">0</span></button>
+        <button type="button" class="nav-btn" data-tab="events">Lịch &amp; Diễn/Dạy <span class="badge-count"
+            id="navEventCount">0</span></button>
         <button type="button" class="nav-btn" data-tab="budgets">Hạn mức</button>
         <button type="button" class="nav-btn" data-tab="settings">Kết nối</button>
       </nav>
 
       <div class="header-actions">
-        <button type="button" id="quickReloadBtn" class="reload-btn" title="Lấy dữ liệu mới nhất tức thì từ Google Sheet (Alt+R) • Giữ Shift + Click để quét luôn Google Calendar">
+        <button type="button" id="quickReloadBtn" class="reload-btn"
+          title="Lấy dữ liệu mới nhất tức thì từ Google Sheet (Alt+R) • Giữ Shift + Click để quét luôn Google Calendar">
           <span class="reload-icon" id="quickReloadIcon">↻</span>
           <span id="quickReloadLabel">Làm mới</span>
         </button>
@@ -356,7 +883,8 @@
 
         <div class="voice-row">
           <div class="voice-input-wrap">
-            <input id="voiceCommandInput" class="voice-input" type="text" placeholder="VD: Hôm nay ăn sáng 50k, hoặc: Thứ 5 tuần tới có show hát thu 3tr" />
+            <input id="voiceCommandInput" class="voice-input" type="text"
+              placeholder="VD: Hôm nay ăn sáng 50k, hoặc: Thứ 5 tuần tới có show hát thu 3tr" />
             <button type="button" id="micBtn" class="mic-btn" title="Nhấn để nói tiếng Việt">🎤</button>
           </div>
           <button type="button" id="submitVoiceBtn" class="btn btn-amber">+ Ghi nhận ngay</button>
@@ -369,9 +897,12 @@
 
         <div class="samples">
           <span style="opacity:0.85;">Thử nhanh:</span>
-          <button type="button" class="sample-chip" data-cmd="Tối qua đi hát phòng trà 1tr5">"Tối qua đi hát phòng trà 1tr5"</button>
-          <button type="button" class="sample-chip" data-cmd="Chiều nay đi dạy thanh nhạc 500k">"Chiều nay đi dạy thanh nhạc 500k"</button>
-          <button type="button" class="sample-chip" data-cmd="Thứ 6 tuần tới lúc 20h hát Trixie 2tr">"Thứ 6 tới 20h hát Trixie 2tr"</button>
+          <button type="button" class="sample-chip" data-cmd="Tối qua đi hát phòng trà 1tr5">"Tối qua đi hát phòng trà
+            1tr5"</button>
+          <button type="button" class="sample-chip" data-cmd="Chiều nay đi dạy thanh nhạc 500k">"Chiều nay đi dạy thanh
+            nhạc 500k"</button>
+          <button type="button" class="sample-chip" data-cmd="Thứ 6 tuần tới lúc 20h hát Trixie 2tr">"Thứ 6 tới 20h hát
+            Trixie 2tr"</button>
           <button type="button" class="sample-chip" data-cmd="Ngày hôm qua ăn 210k">"Ngày hôm qua ăn 210k"</button>
         </div>
       </div>
@@ -395,7 +926,9 @@
         <div class="card">
           <div class="kpi-label">Hạn Mức Tháng</div>
           <div class="kpi-value" id="kpiBudgetPct">0%</div>
-          <div class="progress-track"><div id="kpiBudgetBar" class="progress-fill" style="width:0%"></div></div>
+          <div class="progress-track">
+            <div id="kpiBudgetBar" class="progress-fill" style="width:0%"></div>
+          </div>
         </div>
       </div>
 
@@ -404,12 +937,14 @@
         <div class="flex-between">
           <div>
             <div class="card-title">🎤🎹 Nguồn thu Đi hát &amp; Đi dạy • Đồng bộ Google Calendar</div>
-            <div class="card-sub">Tự động quét lịch cú pháp <code>Tên quán (2tr)</code>, <code>Dạy HV (500k)</code>: lịch đã qua tự <strong>+ Thu nhập</strong> vào Sổ, lịch sắp tới đưa vào Kế hoạch.</div>
+            <div class="card-sub">Tự động quét lịch cú pháp <code>Tên quán (2tr)</code>, <code>Dạy HV (500k)</code>:
+              lịch đã qua tự <strong>+ Thu nhập</strong> vào Sổ, lịch sắp tới đưa vào Kế hoạch.</div>
           </div>
           <div class="flex-row">
             <button type="button" class="btn btn-outline btn-sm" id="quickAddSingBtn">🎤 + Đi hát</button>
             <button type="button" class="btn btn-outline btn-sm" id="quickAddTeachBtn">🎹 + Đi dạy</button>
-            <button type="button" class="btn btn-primary btn-sm" id="dashSyncCalendarBtn">🔄 Đồng bộ Lịch &amp; + Thu nhập</button>
+            <button type="button" class="btn btn-primary btn-sm" id="dashSyncCalendarBtn">🔄 Đồng bộ Lịch &amp; + Thu
+              nhập</button>
           </div>
         </div>
 
@@ -516,7 +1051,8 @@
               <option value="Chi tiêu">Chỉ Chi tiêu</option>
               <option value="Thu nhập">Chỉ Thu nhập</option>
             </select>
-            <input type="text" id="filterSearch" class="input" style="width:210px;" placeholder="Tìm ghi chú, danh mục..." />
+            <input type="text" id="filterSearch" class="input" style="width:210px;"
+              placeholder="Tìm ghi chú, danh mục..." />
           </div>
           <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">⬇ Xuất CSV</button>
         </div>
@@ -541,16 +1077,19 @@
 
     <!-- TAB 3: NEXT-WEEK EVENTS & CALENDAR SYNC -->
     <section id="tab-events" class="stack hidden">
-      <div class="card stack" style="gap:12px;border-left:4px solid var(--primary);background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);">
+      <div class="card stack"
+        style="gap:12px;border-left:4px solid var(--primary);background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);">
         <div class="flex-between">
           <div>
             <div class="card-title">🔄 Đồng bộ Google Calendar &amp; Tự động + Thu nhập Đi hát / Đi dạy</div>
             <div class="card-sub">
               Ghi lịch trên điện thoại theo dạng <code>Trixie (2tr)</code> hoặc <code>Dạy bé Minh (400k)</code>:
-              buổi <strong>đã diễn ra</strong> tự cộng vào <code>GiaoDich</code>, buổi <strong>sắp tới</strong> tự cập nhật vào <code>KeHoach_SuKien</code> (không bao giờ cộng trùng).
+              buổi <strong>đã diễn ra</strong> tự cộng vào <code>GiaoDich</code>, buổi <strong>sắp tới</strong> tự cập
+              nhật vào <code>KeHoach_SuKien</code> (không bao giờ cộng trùng).
             </div>
           </div>
-          <button type="button" class="btn btn-primary" id="runCalSyncBtn">🔄 Quét Lịch &amp; Cộng Thu nhập ngay</button>
+          <button type="button" class="btn btn-primary" id="runCalSyncBtn">🔄 Quét Lịch &amp; Cộng Thu nhập
+            ngay</button>
         </div>
 
         <div class="flex-row" style="gap:14px;">
@@ -562,13 +1101,16 @@
             <label>Đến ngày</label>
             <input type="date" id="calSyncTo" class="input" />
           </div>
-          <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#334155;margin-top:18px;cursor:pointer;">
+          <label
+            style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#334155;margin-top:18px;cursor:pointer;">
             <input type="checkbox" id="calSyncForceToday" />
             Cộng luôn các lịch trong ngày hôm nay vào Sổ
           </label>
         </div>
 
-        <div id="calSyncResultBox" class="hidden" style="background:#ffffff;border:1px solid #99f6e4;border-radius:10px;padding:11px 14px;font-size:13px;"></div>
+        <div id="calSyncResultBox" class="hidden"
+          style="background:#ffffff;border:1px solid #99f6e4;border-radius:10px;padding:11px 14px;font-size:13px;">
+        </div>
       </div>
 
       <div class="grid-4">
@@ -595,7 +1137,8 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Thêm lịch Đi hát / Đi dạy &amp; sự kiện dự kiến (Đồng bộ 2 chiều lên Google Calendar)</div>
+        <div class="card-title">Thêm lịch Đi hát / Đi dạy &amp; sự kiện dự kiến (Đồng bộ 2 chiều lên Google Calendar)
+        </div>
         <form id="manualEventForm" class="form-grid">
           <div class="field">
             <label>Ngày diễn ra</label>
@@ -607,7 +1150,8 @@
           </div>
           <div class="field" style="grid-column: span 2;">
             <label>Tên quán / lớp dạy / sự kiện</label>
-            <input type="text" id="evName" class="input" required placeholder="VD: Phòng trà Trixie / Dạy thanh nhạc HV Lan" />
+            <input type="text" id="evName" class="input" required
+              placeholder="VD: Phòng trà Trixie / Dạy thanh nhạc HV Lan" />
           </div>
           <div class="field">
             <label>Nhóm danh mục</label>
@@ -636,7 +1180,8 @@
             <label>Ghi chú thêm</label>
             <input type="text" id="evNote" class="input" placeholder="Địa điểm, ca dạy, lưu ý..." />
           </div>
-          <div class="field" style="grid-column: span 2;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
+          <div class="field"
+            style="grid-column: span 2;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
               <input type="checkbox" id="evSyncToCal" checked />
               📅 Tạo luôn trên Google Calendar
@@ -650,7 +1195,8 @@
         <div class="flex-between">
           <div>
             <div class="card-title">Danh sách lịch Diễn, Dạy &amp; Sự kiện theo dõi</div>
-            <div class="card-sub">Bấm "Chốt vào Sổ" để cộng ngay vào thu nhập <strong>Đi hát / Đi dạy</strong> trong tab GiaoDich.</div>
+            <div class="card-sub">Bấm "Chốt vào Sổ" để cộng ngay vào thu nhập <strong>Đi hát / Đi dạy</strong> trong tab
+              GiaoDich.</div>
           </div>
           <div class="flex-row">
             <select id="filterEventCategory" class="input" style="width:auto;">
@@ -687,7 +1233,8 @@
             <div class="card-sub">Áp dụng cho tổng toàn bộ danh mục trong tháng</div>
           </div>
           <div class="flex-row">
-            <input type="number" id="totalBudgetInput" class="input text-right" style="width:150px;font-weight:700;" step="500000" />
+            <input type="number" id="totalBudgetInput" class="input text-right" style="width:150px;font-weight:700;"
+              step="500000" />
             <span style="font-size:12px;font-weight:700;color:var(--muted);">VNĐ</span>
           </div>
         </div>
@@ -701,9 +1248,12 @@
             <div class="card-title">📧 Báo cáo tuần qua Email</div>
             <div class="card-sub">Tự động gửi Chủ Nhật lúc 20:00</div>
           </div>
-          <div id="weeklyReportPreview" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;" class="stack"></div>
+          <div id="weeklyReportPreview"
+            style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;"
+            class="stack"></div>
         </div>
-        <button type="button" id="triggerWeeklyEmailBtn" class="btn btn-dark" style="width:100%;">Gửi báo cáo tuần ngay</button>
+        <button type="button" id="triggerWeeklyEmailBtn" class="btn btn-dark" style="width:100%;">Gửi báo cáo tuần
+          ngay</button>
       </div>
     </section>
 
@@ -712,7 +1262,8 @@
       <div class="card stack" style="gap:12px;">
         <div class="card-title">Kết nối Google Sheet &amp; Apps Script</div>
         <p class="card-sub" style="font-size:13px;">
-          Khi mở trực tiếp từ đường dẫn Web App của Google Apps Script, ứng dụng sẽ <strong>tự động nối thẳng vào Google Sheet</strong> (trạng thái xanh <em>Nối trực tiếp Sheet</em>) mà không cần nhập URL bên dưới.
+          Khi mở trực tiếp từ đường dẫn Web App của Google Apps Script, ứng dụng sẽ <strong>tự động nối thẳng vào Google
+            Sheet</strong> (trạng thái xanh <em>Nối trực tiếp Sheet</em>) mà không cần nhập URL bên dưới.
         </p>
         <div class="field">
           <label>Apps Script Web App URL (chỉ cần nếu mở file HTML độc lập)</label>
@@ -731,9 +1282,14 @@
       <div class="card stack" style="gap:10px;">
         <div class="card-title">Quy trình tự động với Google Calendar &amp; Voice Gemini</div>
         <ol style="padding-left:18px;font-size:13px;color:#475569;display:flex;flex-direction:column;gap:8px;">
-          <li><strong>Ghi lịch trên Google Calendar:</strong> Đặt tên sự kiện dạng <code>Phòng trà Trixie (2tr)</code> hoặc <code>Dạy bé Minh (400k)</code> → hệ thống tự phân loại <strong>Đi hát / Đi dạy</strong>, đồng bộ lịch sắp tới vào <code>KeHoach_SuKien</code> và <strong>tự động + Thu nhập vào <code>GiaoDich</code></strong> ngay khi buổi diễn/dạy kết thúc (mỗi 15 phút).</li>
-          <li><strong>Nói với WebApp hoặc Gemini:</strong> "Chiều nay đi dạy thanh nhạc 500k" hoặc "Thứ 6 tuần tới lúc 20h hát Trixie 2tr" → tự động ghi sổ hoặc đẩy lịch ngược lên Google Calendar.</li>
-          <li><strong>Cảnh báo &amp; Báo cáo Chủ Nhật 20:00:</strong> Gửi cảnh báo vượt hạn mức và báo cáo tổng kết tuần kèm dự báo thu nhập Đi hát / Đi dạy tuần tới.</li>
+          <li><strong>Ghi lịch trên Google Calendar:</strong> Đặt tên sự kiện dạng <code>Phòng trà Trixie (2tr)</code>
+            hoặc <code>Dạy bé Minh (400k)</code> → hệ thống tự phân loại <strong>Đi hát / Đi dạy</strong>, đồng bộ lịch
+            sắp tới vào <code>KeHoach_SuKien</code> và <strong>tự động + Thu nhập vào <code>GiaoDich</code></strong>
+            ngay khi buổi diễn/dạy kết thúc (mỗi 15 phút).</li>
+          <li><strong>Nói với WebApp hoặc Gemini:</strong> "Chiều nay đi dạy thanh nhạc 500k" hoặc "Thứ 6 tuần tới lúc
+            20h hát Trixie 2tr" → tự động ghi sổ hoặc đẩy lịch ngược lên Google Calendar.</li>
+          <li><strong>Cảnh báo &amp; Báo cáo Chủ Nhật 20:00:</strong> Gửi cảnh báo vượt hạn mức và báo cáo tổng kết tuần
+            kèm dự báo thu nhập Đi hát / Đi dạy tuần tới.</li>
         </ol>
       </div>
     </section>
@@ -833,11 +1389,11 @@
         if (typeof p.totalLimit === 'number') state.totalLimit = p.totalLimit;
         if (typeof p.apiUrl === 'string') state.apiUrl = p.apiUrl;
         if (typeof p.apiKey === 'string') state.apiKey = p.apiKey;
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { }
     }
 
     function formatVND(n) {
@@ -1012,7 +1568,9 @@
             lastSyncedClock = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             updateSyncBadge();
             if (!silent) {
-              if (syncCalendar && json.sync && json.sync.addedCount > 0) {
+              if (syncCalendar && json.sync && json.sync.alreadySynced) {
+                showToast('⛔ ' + json.sync.error, 'err');
+              } else if (syncCalendar && json.sync && json.sync.addedCount > 0) {
                 showToast(`⚡ Đã làm mới & cộng ${json.sync.addedCount} buổi từ Lịch (+${formatVND(json.sync.addedTotalAmount)}) (${srvMs})`, 'ok');
               } else {
                 showToast(`⚡ Đã lấy dữ liệu mới nhất (${srvMs})`, 'ok');
@@ -1029,7 +1587,13 @@
             const totalMs = Math.round(performance.now() - clientStart);
             lastSyncedClock = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             updateSyncBadge();
-            if (!silent) showToast(`⚡ Đã làm mới dữ liệu & Lịch (${totalMs}ms)!`, 'ok');
+            if (!silent) {
+              if (res.sync && res.sync.alreadySynced) {
+                showToast('⛔ ' + res.sync.error, 'err');
+              } else {
+                showToast(`⚡ Đã làm mới dữ liệu & Lịch (${totalMs}ms)!`, 'ok');
+              }
+            }
             return;
           }
         }
@@ -1123,6 +1687,8 @@
           const box = document.getElementById('calSyncResultBox');
           if (box) {
             box.classList.remove('hidden');
+            box.style.borderColor = '#99f6e4';
+            box.style.background = '#ffffff';
             box.innerHTML = `
               <div style="font-weight:700;color:#0f766e;margin-bottom:4px;">✅ Đã đồng bộ lịch "${s.calendarName || 'Google Calendar'}" (${s.rangeFrom} → ${s.rangeTo})</div>
               <div>• Đã tự động <strong>+ Thu nhập vào Sổ</strong>: <strong>${s.addedCount} buổi</strong> (+${formatVND(s.addedTotalAmount)}) — gồm 🎤 Đi hát: <strong>${s.addedSingCount} buổi (+${formatVND(s.addedSingAmount)})</strong>, 🎹 Đi dạy: <strong>${s.addedTeachCount} buổi (+${formatVND(s.addedTeachAmount)})</strong>.</div>
@@ -1135,6 +1701,24 @@
           } else {
             showToast(`✅ Đã đồng bộ Lịch (${s.upcomingSyncedCount} buổi sắp tới, không có buổi mới chưa cộng).`, 'ok');
           }
+        } else if (res && res.sync && res.sync.alreadySynced) {
+          const errMsg = res.sync.error || ('Bạn đã đồng bộ tiền lịch đi hát tuần này vào ' + (res.sync.syncedDateText || 'trước đó') + '.');
+          const box = document.getElementById('calSyncResultBox');
+          if (box) {
+            box.classList.remove('hidden');
+            box.style.borderColor = '#fca5a5';
+            box.style.background = '#fef2f2';
+            box.innerHTML = '';
+            const titleEl = document.createElement('div');
+            titleEl.style.cssText = 'font-weight:700;color:#b91c1c;margin-bottom:4px;';
+            titleEl.textContent = '⛔ Không thể đồng bộ lại!';
+            const msgEl = document.createElement('div');
+            msgEl.style.cssText = 'color:#7f1d1d;';
+            msgEl.textContent = errMsg;
+            box.appendChild(titleEl);
+            box.appendChild(msgEl);
+          }
+          showToast('⛔ ' + errMsg, 'err');
         } else {
           const errMsg = res?.sync?.error || res?.message || 'Hãy kiểm tra quyền truy cập Google Calendar trong Apps Script (chạy setupTriggers).';
           showToast('Lỗi đồng bộ Lịch: ' + errMsg, 'err');
@@ -1374,8 +1958,8 @@
       const recent = state.transactions.filter(t => t.month === curM).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
       document.getElementById('recentTxList').innerHTML = recent.length
         ? recent.map(t => {
-            const catIcon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
-            return `
+          const catIcon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
+          return `
               <div class="list-row">
                 <div>
                   <strong>${catIcon}${t.category}</strong> <span class="pill ${t.source === 'Google Calendar' ? 'pill-blue' : 'pill-slate'}">${t.source}</span>
@@ -1384,18 +1968,18 @@
                 <strong class="${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</strong>
               </div>
             `;
-          }).join('')
+        }).join('')
         : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có giao dịch trong tháng này.</div>';
 
       // Upcoming events preview
       document.getElementById('navEventCount').textContent = upcoming.length;
       document.getElementById('dashboardEventsList').innerHTML = upcoming.length
         ? upcoming.slice(0, 4).map(ev => {
-            const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi');
-            const cd = getCountdown(ev.date);
-            const cat = inferEventCategory(ev);
-            const catBadge = cat === 'Đi hát' ? '<span class="pill pill-green">🎤 Đi hát</span>' : cat === 'Đi dạy' ? '<span class="pill pill-blue">🎹 Đi dạy</span>' : '';
-            return `
+          const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi');
+          const cd = getCountdown(ev.date);
+          const cat = inferEventCategory(ev);
+          const catBadge = cat === 'Đi hát' ? '<span class="pill pill-green">🎤 Đi hát</span>' : cat === 'Đi dạy' ? '<span class="pill pill-blue">🎹 Đi dạy</span>' : '';
+          return `
               <div class="event-item ${isInc ? 'inc' : isExp ? 'exp' : ''}">
                 <div>
                   <strong>${ev.name}</strong> ${catBadge} <span class="pill ${cd.cls}">${cd.text}</span>
@@ -1404,7 +1988,7 @@
                 <strong class="${isInc ? 'text-green' : isExp ? 'text-red' : ''}">${ev.amount > 0 ? (isInc ? '+' : '-') + formatVND(ev.amount) : '-'}</strong>
               </div>
             `;
-          }).join('')
+        }).join('')
         : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có lịch diễn / dạy sắp tới. Bấm "Đồng bộ Lịch" để quét từ Google Calendar.</div>';
     }
 
@@ -1459,9 +2043,9 @@
 
       document.getElementById('txTableBody').innerHTML = rows.length
         ? rows.map(t => {
-            const pillCls = t.category === 'Đi dạy' ? 'pill-blue' : (t.type === 'Thu nhập' ? 'pill-green' : 'pill-slate');
-            const icon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
-            return `
+          const pillCls = t.category === 'Đi dạy' ? 'pill-blue' : (t.type === 'Thu nhập' ? 'pill-green' : 'pill-slate');
+          const icon = t.category === 'Đi hát' ? '🎤 ' : t.category === 'Đi dạy' ? '🎹 ' : '';
+          return `
               <tr>
                 <td>${t.date}</td>
                 <td><span class="pill ${pillCls}">${icon}${t.category}</span></td>
@@ -1471,7 +2055,7 @@
                 <td class="text-center"><button type="button" class="btn btn-outline btn-sm del-tx-btn" data-del-id="${t.id}">Xóa</button></td>
               </tr>
             `;
-          }).join('')
+        }).join('')
         : '<tr><td colspan="6" class="text-center" style="padding:20px;color:var(--muted);">Không có giao dịch phù hợp.</td></tr>';
     }
 
@@ -1512,13 +2096,13 @@
 
       document.getElementById('eventsListContainer').innerHTML = list.length
         ? list.map(ev => {
-            const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi'), done = ev.status === 'Đã hoàn thành';
-            const cd = getCountdown(ev.date);
-            const cat = inferEventCategory(ev);
-            const catCls = cat === 'Đi hát' ? 'pill-green' : cat === 'Đi dạy' ? 'pill-blue' : 'pill-slate';
-            const catIcon = cat === 'Đi hát' ? '🎤 ' : cat === 'Đi dạy' ? '🎹 ' : '';
-            const fromCal = String(ev.id || '').startsWith('CALSK-') || String(ev.note || '').includes('Google Calendar');
-            return `
+          const isInc = ev.type.includes('Thu'), isExp = ev.type.includes('Chi'), done = ev.status === 'Đã hoàn thành';
+          const cd = getCountdown(ev.date);
+          const cat = inferEventCategory(ev);
+          const catCls = cat === 'Đi hát' ? 'pill-green' : cat === 'Đi dạy' ? 'pill-blue' : 'pill-slate';
+          const catIcon = cat === 'Đi hát' ? '🎤 ' : cat === 'Đi dạy' ? '🎹 ' : '';
+          const fromCal = String(ev.id || '').startsWith('CALSK-') || String(ev.note || '').includes('Google Calendar');
+          return `
               <div class="event-item ${isInc ? 'inc' : isExp ? 'exp' : ''} ${done ? 'done' : ''}">
                 <div>
                   <strong>${ev.name}</strong>
@@ -1535,7 +2119,7 @@
                 </div>
               </div>
             `;
-          }).join('')
+        }).join('')
         : '<div class="card-sub" style="padding:18px 0;text-align:center;">Không có lịch sự kiện nào phù hợp.</div>';
     }
 
@@ -1811,4 +2395,5 @@
     });
   </script>
 </body>
+
 </html>
