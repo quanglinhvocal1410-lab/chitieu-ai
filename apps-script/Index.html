@@ -980,6 +980,21 @@
         </div>
       </div>
 
+      <!-- BIỂU ĐỒ HẠN MỨC CHI TIÊU, CHI TIÊU THỰC TẾ & % CHI TIÊU -->
+      <div class="card stack" style="gap:12px;">
+        <div class="flex-between">
+          <div>
+            <div class="card-title">📊 Biểu đồ Hạn mức chi tiêu • Chi tiêu thực tế • % Chi tiêu</div>
+            <div class="card-sub" id="dashBudgetChartSub">So sánh trần hạn mức, số tiền thực chi và tỷ lệ % sử dụng từng danh mục</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="goToBudgetsChartBtn">Chỉnh hạn mức →</button>
+        </div>
+
+        <div class="grid-3" id="dashBudgetSummaryStrip"></div>
+
+        <div class="chart-box" style="height:320px;"><canvas id="dashboardBudgetChart"></canvas></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="flex-between" style="margin-bottom:8px;">
@@ -1217,43 +1232,63 @@
     </section>
 
     <!-- TAB 4: BUDGETS -->
-    <section id="tab-budgets" class="grid-charts hidden">
-      <div class="card stack" style="gap:14px;">
+    <section id="tab-budgets" class="stack hidden">
+      <div class="card stack" style="gap:12px;">
         <div class="flex-between">
           <div>
-            <div class="card-title">Hạn mức chi tiêu tháng &amp; Cảnh báo</div>
-            <div class="card-sub">Vượt hạn mức sẽ tự động gửi email cảnh báo tới Gmail.</div>
+            <div class="card-title">📊 Biểu đồ Hạn mức • Chi tiêu thực tế • % Chi tiêu theo danh mục</div>
+            <div class="card-sub" id="tabBudgetChartSub">Tự động cập nhật trực quan khi bạn điều chỉnh hạn mức bên dưới</div>
           </div>
-          <button type="button" id="saveBudgetsBtn" class="btn btn-primary btn-sm">Lưu hạn mức</button>
-        </div>
-
-        <div class="budget-item flex-between" style="background:#f8fafc;">
-          <div>
-            <strong style="font-size:14px;">Tổng hạn mức chi tiêu tháng</strong>
-            <div class="card-sub">Áp dụng cho tổng toàn bộ danh mục trong tháng</div>
-          </div>
-          <div class="flex-row">
-            <input type="number" id="totalBudgetInput" class="input text-right" style="width:150px;font-weight:700;"
-              step="500000" />
-            <span style="font-size:12px;font-weight:700;color:var(--muted);">VNĐ</span>
+          <div class="flex-row" style="font-size:12px;color:var(--muted);">
+            <span class="pill pill-green">&lt; 80% An toàn</span>
+            <span class="pill pill-amber">80–100% Sắp chạm trần</span>
+            <span class="pill pill-red">&gt; 100% Vượt hạn mức</span>
           </div>
         </div>
 
-        <div id="budgetListContainer" class="stack" style="gap:10px;"></div>
+        <div class="grid-3" id="tabBudgetSummaryStrip"></div>
+
+        <div class="chart-box" style="height:320px;"><canvas id="budgetTabChart"></canvas></div>
       </div>
 
-      <div class="card stack" style="justify-content:space-between;">
-        <div class="stack" style="gap:10px;">
-          <div>
-            <div class="card-title">📧 Báo cáo tuần qua Email</div>
-            <div class="card-sub">Tự động gửi Chủ Nhật lúc 20:00</div>
+      <div class="grid-charts">
+        <div class="card stack" style="gap:14px;">
+          <div class="flex-between">
+            <div>
+              <div class="card-title">Hạn mức chi tiêu tháng &amp; Cảnh báo</div>
+              <div class="card-sub">Vượt hạn mức sẽ tự động gửi email cảnh báo tới Gmail.</div>
+            </div>
+            <button type="button" id="saveBudgetsBtn" class="btn btn-primary btn-sm">Lưu hạn mức</button>
           </div>
-          <div id="weeklyReportPreview"
-            style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;"
-            class="stack"></div>
+
+          <div class="budget-item flex-between" style="background:#f8fafc;">
+            <div>
+              <strong style="font-size:14px;">Tổng hạn mức chi tiêu tháng</strong>
+              <div class="card-sub">Áp dụng cho tổng toàn bộ danh mục trong tháng</div>
+            </div>
+            <div class="flex-row">
+              <input type="number" id="totalBudgetInput" class="input text-right" style="width:150px;font-weight:700;"
+                step="500000" />
+              <span style="font-size:12px;font-weight:700;color:var(--muted);">VNĐ</span>
+            </div>
+          </div>
+
+          <div id="budgetListContainer" class="stack" style="gap:10px;"></div>
         </div>
-        <button type="button" id="triggerWeeklyEmailBtn" class="btn btn-dark" style="width:100%;">Gửi báo cáo tuần
-          ngay</button>
+
+        <div class="card stack" style="justify-content:space-between;">
+          <div class="stack" style="gap:10px;">
+            <div>
+              <div class="card-title">📧 Báo cáo tuần qua Email</div>
+              <div class="card-sub">Tự động gửi Chủ Nhật lúc 20:00</div>
+            </div>
+            <div id="weeklyReportPreview"
+              style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;"
+              class="stack"></div>
+          </div>
+          <button type="button" id="triggerWeeklyEmailBtn" class="btn btn-dark" style="width:100%;">Gửi báo cáo tuần
+            ngay</button>
+        </div>
       </div>
     </section>
 
@@ -1342,6 +1377,8 @@
 
     let monthlyChart = null;
     let categoryChart = null;
+    let dashboardBudgetChart = null;
+    let budgetTabChart = null;
     let recognition = null;
     let isListening = false;
 
@@ -2030,6 +2067,213 @@
         },
         options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
       });
+
+      const totalSpentMonth = Object.values(catMap).reduce((sum, v) => sum + Number(v || 0), 0);
+      const mLabel = curM.split('-').reverse().join('/');
+      const dashSub = document.getElementById('dashBudgetChartSub');
+      if (dashSub) dashSub.textContent = `Tháng ${mLabel} • Cột xám: Hạn mức • Cột màu: Thực chi • Đường tím: % Chi tiêu`;
+      renderBudgetSummaryStrip('dashBudgetSummaryStrip', state.totalLimit, totalSpentMonth);
+      dashboardBudgetChart = buildBudgetComboChart('dashboardBudgetChart', dashboardBudgetChart, state.budgets, catMap);
+    }
+
+    function renderBudgetSummaryStrip(containerId, totalLimit, totalSpent) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const pct = totalLimit > 0 ? ((totalSpent / totalLimit) * 100) : 0;
+      const pctText = totalLimit > 0 ? pct.toFixed(1) + '%' : 'Chưa đặt';
+      const diff = totalLimit - totalSpent;
+      const statusColor = pct > 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#059669';
+      const statusBg = pct > 100 ? 'var(--red-bg)' : pct >= 80 ? 'var(--amber-bg)' : 'var(--green-bg)';
+      const statusBorder = pct > 100 ? '#fecaca' : pct >= 80 ? '#fde68a' : '#a7f3d0';
+
+      el.innerHTML = `
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+          <div class="kpi-label">Hạn Mức Chi Tiêu Tháng</div>
+          <div style="font-size:18px;font-weight:800;margin-top:3px;color:var(--text);">${formatVND(totalLimit)}</div>
+          <div class="kpi-sub">Trần ngân sách đặt ra</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+          <div class="kpi-label">Chi Tiêu Thực Tế</div>
+          <div style="font-size:18px;font-weight:800;margin-top:3px;color:${statusColor};">${formatVND(totalSpent)}</div>
+          <div class="kpi-sub">${diff >= 0 ? 'Còn dư hạn mức: <strong>' + formatVND(diff) + '</strong>' : '<span style="color:#dc2626;font-weight:700;">Vượt hạn mức: +' + formatVND(Math.abs(diff)) + '</span>'}</div>
+        </div>
+        <div style="background:${statusBg};border:1px solid ${statusBorder};border-radius:11px;padding:10px 14px;">
+          <div class="kpi-label" style="color:${statusColor};">% Chi Tiêu Tổng Tháng</div>
+          <div style="font-size:18px;font-weight:800;margin-top:3px;color:${statusColor};">${pctText}</div>
+          <div class="progress-track" style="background:rgba(15,23,42,0.08);margin-top:6px;">
+            <div class="progress-fill" style="width:${Math.min(pct, 100)}%;background:${statusColor};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    const budgetOverlayPlugin = {
+      id: 'budgetOverlayPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.yPct) return;
+
+        // Vẽ đường ngang mốc cảnh báo 100% hạn mức
+        const y100 = scales.yPct.getPixelForValue(100);
+        if (y100 >= chartArea.top && y100 <= chartArea.bottom) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.moveTo(chartArea.left, y100);
+          ctx.lineTo(chartArea.right, y100);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('Trần 100%', chartArea.right - 4, Math.max(chartArea.top + 10, y100 - 4));
+          ctx.restore();
+        }
+
+        // Vẽ nhãn % chi tiêu trực tiếp trên từng điểm của đường % Chi tiêu
+        const pctDatasetIdx = chart.data.datasets.findIndex(d => d.yAxisID === 'yPct');
+        if (pctDatasetIdx === -1) return;
+        const meta = chart.getDatasetMeta(pctDatasetIdx);
+        if (!meta || meta.hidden) return;
+        const pctData = chart.data.datasets[pctDatasetIdx].data || [];
+
+        ctx.save();
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        meta.data.forEach((pt, idx) => {
+          const val = Number(pctData[idx] || 0);
+          const label = (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1)) + '%';
+          ctx.fillStyle = val > 100 ? '#dc2626' : val >= 80 ? '#d97706' : '#0f766e';
+          const yPos = Math.max(chartArea.top + 12, pt.y - 9);
+          ctx.fillText(label, pt.x, yPos);
+        });
+        ctx.restore();
+      }
+    };
+
+    function buildBudgetComboChart(canvasId, prevInstance, budgetsList, spentMap) {
+      if (typeof Chart === 'undefined') return null;
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return prevInstance;
+
+      const merged = budgetsList.map(b => ({ category: b.category, limit: Number(b.limit || 0) }));
+      Object.keys(spentMap || {}).forEach(cat => {
+        if (!merged.some(item => item.category === cat)) {
+          merged.push({ category: cat, limit: 0 });
+        }
+      });
+
+      const fullLabels = merged.map(b => b.category);
+      const shortLabels = fullLabels.map(c => c === 'Nhà cửa & Hóa đơn' ? 'Nhà & Hóa đơn' : c);
+      const limits = merged.map(b => b.limit);
+      const actuals = merged.map(b => Number(spentMap[b.category] || 0));
+      const percents = merged.map((b, i) => {
+        if (b.limit > 0) return Number(((actuals[i] / b.limit) * 100).toFixed(1));
+        return actuals[i] > 0 ? 100 : 0;
+      });
+
+      const actualColors = percents.map(p => p > 100 ? '#ef4444' : p >= 80 ? '#f59e0b' : '#10b981');
+      const pointColors = percents.map(p => p > 100 ? '#dc2626' : p >= 80 ? '#d97706' : '#6366f1');
+      const maxPctAxis = Math.max(120, Math.ceil(Math.max(0, ...percents) / 20) * 20 + 20);
+
+      if (prevInstance) prevInstance.destroy();
+      return new Chart(canvas, {
+        type: 'bar',
+        plugins: [budgetOverlayPlugin],
+        data: {
+          labels: shortLabels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Hạn mức chi tiêu',
+              data: limits,
+              yAxisID: 'yVnd',
+              backgroundColor: '#e2e8f0',
+              borderColor: '#94a3b8',
+              borderWidth: 1,
+              borderRadius: 6,
+              maxBarThickness: 28,
+              order: 3
+            },
+            {
+              type: 'bar',
+              label: 'Chi tiêu thực tế',
+              data: actuals,
+              yAxisID: 'yVnd',
+              backgroundColor: actualColors,
+              borderRadius: 6,
+              maxBarThickness: 28,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: '% Chi tiêu',
+              data: percents,
+              yAxisID: 'yPct',
+              borderColor: '#6366f1',
+              backgroundColor: '#6366f1',
+              pointBackgroundColor: pointColors,
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              borderWidth: 2.5,
+              tension: 0.28,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                title(items) {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  return fullLabels[idx] || '';
+                },
+                label(ctx) {
+                  if (ctx.dataset.yAxisID === 'yPct') {
+                    return ` % Chi tiêu: ${ctx.parsed.y}%`;
+                  }
+                  return ` ${ctx.dataset.label}: ${formatVND(ctx.parsed.y)}`;
+                },
+                afterBody(items) {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  const lim = limits[idx] || 0;
+                  const act = actuals[idx] || 0;
+                  if (lim <= 0) return [];
+                  const diff = lim - act;
+                  return [diff >= 0 ? `Còn lại: ${formatVND(diff)}` : `🚨 Vượt hạn mức: +${formatVND(Math.abs(diff))}`];
+                }
+              }
+            }
+          },
+          scales: {
+            yVnd: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              title: { display: true, text: 'Số tiền (VNĐ)', font: { size: 11, weight: 'bold' }, color: '#64748b' },
+              ticks: { callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : v >= 1e3 ? (v / 1e3) + 'k' : v }
+            },
+            yPct: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              suggestedMax: maxPctAxis,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: '% Hạn mức', font: { size: 11, weight: 'bold' }, color: '#6366f1' },
+              ticks: { callback: v => v + '%' }
+            }
+          }
+        }
+      });
     }
 
     function renderTxTable() {
@@ -2161,6 +2405,29 @@
         <div class="flex-between"><span>Tổng Chi:</span><strong class="text-red">${formatVND(mExp)}</strong></div>
         <div class="flex-between"><span>Lịch sắp diễn ra:</span><strong class="text-teal">${upcomingCount} buổi</strong></div>
       `;
+
+      renderBudgetSummaryStrip('tabBudgetSummaryStrip', state.totalLimit, mExp);
+      budgetTabChart = buildBudgetComboChart('budgetTabChart', budgetTabChart, state.budgets, spentMap);
+    }
+
+    function refreshLiveBudgetTabChart() {
+      const curM = state.selectedMonth;
+      const spentMap = {};
+      let mExp = 0;
+      state.transactions.forEach(t => {
+        if (t.month === curM && t.type === 'Chi tiêu') {
+          spentMap[t.category] = (spentMap[t.category] || 0) + t.amount;
+          mExp += t.amount;
+        }
+      });
+      const liveBudgets = state.budgets.map(b => ({ ...b }));
+      document.querySelectorAll('.budget-limit-input').forEach(inp => {
+        const idx = Number(inp.dataset.idx);
+        if (liveBudgets[idx]) liveBudgets[idx].limit = Math.max(0, Number(inp.value) || 0);
+      });
+      const liveTotalLimit = Math.max(0, Number(document.getElementById('totalBudgetInput').value) || 0);
+      renderBudgetSummaryStrip('tabBudgetSummaryStrip', liveTotalLimit, mExp);
+      budgetTabChart = buildBudgetComboChart('budgetTabChart', budgetTabChart, liveBudgets, spentMap);
     }
 
     function switchTab(tab) {
@@ -2169,6 +2436,7 @@
       });
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       if (tab === 'dashboard') renderDashboard();
+      if (tab === 'budgets') renderBudgets();
     }
 
     function updateCategoryDropdown() {
@@ -2235,6 +2503,11 @@
       document.getElementById('goToAllTxBtn').addEventListener('click', () => switchTab('transactions'));
       document.getElementById('goToEventsBtn').addEventListener('click', () => switchTab('events'));
       document.getElementById('viewBudgetAlertBtn').addEventListener('click', () => switchTab('budgets'));
+      document.getElementById('goToBudgetsChartBtn').addEventListener('click', () => switchTab('budgets'));
+      document.getElementById('totalBudgetInput').addEventListener('input', refreshLiveBudgetTabChart);
+      document.getElementById('budgetListContainer').addEventListener('input', e => {
+        if (e.target.classList.contains('budget-limit-input')) refreshLiveBudgetTabChart();
+      });
       document.getElementById('dashboardMonthSelect').addEventListener('change', e => { state.selectedMonth = e.target.value; renderAll(); });
 
       document.getElementById('quickReloadBtn').addEventListener('click', e => {
