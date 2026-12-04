@@ -1,16 +1,16 @@
 /**
  * ============================================================================
- * QUẢN LÝ CHI TIÊU CÁ NHÂN - GOOGLE APPS SCRIPT BACKEND (Code.gs - v5)
+ * QUẢN LÝ CHI TIÊU CÁ NHÂN - GOOGLE APPS SCRIPT BACKEND (Code.gs - v6)
  * ============================================================================
  * Tính năng:
- * 1. API RESTful (doGet / doPost) & google.script.run kết nối WebApp ChiTiêu AI v5.
- * 2. Bộ phân tích ngôn ngữ tự nhiên tiếng Việt (hiểu "ngày hôm qua ăn 210k", "1tr5"...).
- * 3. Đọc & ghi cấu hình 2 chiều cho sheet Luong_PhanBo (Lương cứng, Thu nhập tăng thêm,
- *    % phân bổ 8 danh mục) và Lương dự kiến tự custom (CauHinh: LuongDuKienCustom).
- * 4. Tự động gửi email cảnh báo khi chi tiêu vượt hạn mức danh mục hoặc tổng tháng.
- * 5. Đồng bộ Google Calendar 2 chiều (Đi hát tự cộng vào GiaoDich; Đi dạy chỉ theo dõi
- *    trên KeHoach_SuKien và chỉ ghi GiaoDich khi có lệnh xác nhận đóng tiền / Chốt vào Sổ).
- * 6. Tự động gửi báo cáo tổng kết hằng tuần qua Gmail.
+ * 1. API RESTful (doGet / doPost) & google.script.run kết nối WebApp ChiTiêu AI v8.
+ * 2. Đồng bộ lịch Đi hát cho NGUYÊN 1 THÁNG (từ ngày 01 đến ngày cuối tháng), không giới hạn 1 tuần.
+ * 3. Khi qua ngày/giờ đi hát, tự động chuyển số tiền sang thực tế thu (GiaoDich),
+ *    đồng thời VẪN GIỮ NGUYÊN số tiền kế hoạch trong tab KeHoach_SuKien để làm báo cáo tháng.
+ * 4. Hỗ trợ điều chỉnh số tiền thực nhận (apiUpdateTransaction / update_transaction)
+ *    khi show bị hủy hoặc chưa nhận được tiền (cho phép đặt về 0đ và chống đồng bộ ghi đè lại).
+ * 5. Đọc & ghi cấu hình 2 chiều cho sheet Luong_PhanBo và Lương dự kiến tự custom.
+ * 6. Cảnh báo vượt hạn mức và báo cáo tổng kết tuần qua Gmail.
  * ============================================================================
  */
 
@@ -25,7 +25,7 @@ const SHEET_NAMES = {
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const VN_OFFSET_MS = 7 * 3600000;
-const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_FAST_V5';
+const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_FAST_V6';
 
 function fastDateVN_(val) {
   if (val && typeof val.getTime === 'function') {
@@ -50,7 +50,7 @@ function invalidateDashboardCache_() {
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('💰 Quản Lý Chi Tiêu')
-    .addItem('🔄 Đồng bộ Lịch & Cộng thu nhập Đi hát ngay', 'syncCalendarManual')
+    .addItem('🔄 Đồng bộ Lịch Đi hát cả tháng ngay', 'syncCalendarManual')
     .addSeparator()
     .addItem('⚙️ Cài đặt lịch tự động (Đồng bộ Lịch + Cảnh báo 15p + Báo cáo tuần)', 'setupTriggers')
     .addItem('🚨 Kiểm tra hạn mức tháng này ngay', 'checkAllBudgetsManual')
@@ -92,9 +92,9 @@ function setupTriggers() {
   try {
     SpreadsheetApp.getUi().alert(
       '✅ Đã cài đặt tự động thành công!\n' +
-      '- Tự động đồng bộ Google Calendar mỗi 15 phút.\n' +
+      '- Tự động đồng bộ lịch Đi hát cả tháng mỗi 15 phút (qua ngày tự chuyển sang Thực thu, vẫn giữ Kế hoạch tháng).\n' +
       '- Tự động rà soát hạn mức mỗi 15 phút và gửi email cảnh báo nếu vượt mức.\n' +
-      '- Tự động gửi Báo cáo tuần + So sánh tháng + Dự báo lịch vào 20:00 Chủ Nhật.'
+      '- Tự động gửi Báo cáo tuần vào 20:00 Chủ Nhật.'
     );
   } catch (e) {
     Logger.log('Triggers installed successfully.');
@@ -132,6 +132,9 @@ function doGet(e) {
     }
     const sync = syncCalendarIncome_({
       autoMode: false,
+      month: params.month || '',
+      fromDate: params.fromDate || '',
+      toDate: params.toDate || '',
       forceIncludeToday: params.includeToday === '1' || params.includeToday === 'true'
     });
     return jsonResponse_({
@@ -176,6 +179,11 @@ function doPost(e) {
     if (action === 'add_transaction') {
       const result = addTransaction_(payload);
       return jsonResponse_({ status: 'ok', ...result });
+    }
+
+    if (action === 'update_transaction') {
+      const updated = updateTransaction_(payload);
+      return jsonResponse_({ status: updated.ok ? 'ok' : 'not_found', ...updated });
     }
 
     if (action === 'delete_transaction') {
@@ -233,7 +241,7 @@ function doPost(e) {
     if (action === 'sync_calendar') {
       const sync = syncCalendarIncome_(payload);
       return jsonResponse_({
-        status: 'ok',
+        status: sync.ok ? 'ok' : 'error',
         sync: sync,
         data: getFullDashboardData_({ skipCache: true })
       });
@@ -258,7 +266,7 @@ function jsonResponse_(obj) {
 
 /**
  * ============================================================================
- * 2. NGHIỆP VỤ GHI / ĐỌC / XÓA GIAO DỊCH, HẠN MỨC & LUONG_PHANBO
+ * 2. NGHIỆP VỤ GHI / SỬA / XÓA GIAO DỊCH, HẠN MỨC & LUONG_PHANBO
  * ============================================================================
  */
 
@@ -327,6 +335,59 @@ function addTransaction_(payload) {
   };
 }
 
+/**
+ * Điều chỉnh số tiền thực nhận / ghi chú của một giao dịch đã ghi (hỗ trợ đặt = 0đ khi show hủy hoặc chưa nhận tiền).
+ * Giữ nguyên mã ID (CAL-...) để đồng bộ tự động không ghi đè lại show đã điều chỉnh/hủy.
+ */
+function updateTransaction_(payload) {
+  const id = payload && payload.id ? String(payload.id).trim() : '';
+  if (!id) return { ok: false, message: 'Thiếu mã giao dịch.' };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.TRANSACTIONS);
+  if (!sheet) return { ok: false, message: 'Không tìm thấy tab GiaoDich.' };
+
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) {
+      const rowIdx = i + 1;
+      const newAmount = Math.max(0, Number(payload.amount !== undefined ? payload.amount : values[i][6]) || 0);
+      let newNote = payload.note !== undefined ? String(payload.note).trim() : String(values[i][7] || '');
+      if (payload.isCancelled && newNote.indexOf('Hủy show') === -1 && newNote.indexOf('Không nhận tiền') === -1) {
+        newNote = (newNote ? newNote + ' • ' : '') + '[Hủy show / Không nhận tiền]';
+      }
+
+      sheet.getRange(rowIdx, 7).setValue(newAmount);
+      sheet.getRange(rowIdx, 8).setValue(newNote);
+      if (payload.category) {
+        sheet.getRange(rowIdx, 6).setValue(String(payload.category));
+      }
+      if (payload.date) {
+        sheet.getRange(rowIdx, 2).setValue(String(payload.date));
+      }
+
+      SpreadsheetApp.flush();
+      invalidateDashboardCache_();
+
+      const dateVal = payload.date ? String(payload.date) : fastDateVN_(values[i][1]);
+      return {
+        ok: true,
+        transaction: {
+          id: id,
+          date: dateVal,
+          month: dateVal.substring(0, 7),
+          type: String(values[i][4] || 'Thu nhập'),
+          category: payload.category ? String(payload.category) : String(values[i][5] || ''),
+          amount: newAmount,
+          note: newNote,
+          source: String(values[i][8] || 'WebApp')
+        }
+      };
+    }
+  }
+  return { ok: false, message: 'Không tìm thấy giao dịch cần điều chỉnh.' };
+}
+
 function deleteTransaction_(id) {
   if (!id) return false;
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.TRANSACTIONS);
@@ -366,9 +427,6 @@ function updateBudgets_(budgets, totalLimit) {
   SpreadsheetApp.flush();
 }
 
-/**
- * Đọc dữ liệu cấu hình từ sheet Luong_PhanBo và Lương dự kiến custom từ CauHinh
- */
 function getLuongPhanBoData_(ssOpt) {
   const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
   const lpSheet = ss.getSheetByName(SHEET_NAMES.SALARY);
@@ -409,10 +467,6 @@ function getLuongPhanBoData_(ssOpt) {
   return res;
 }
 
-/**
- * Ghi cấu hình Lương cứng, Thu nhập tăng thêm, % phân bổ xuống sheet Luong_PhanBo
- * và lưu Lương dự kiến custom vào tab CauHinh.
- */
 function updateLuongPhanBo_(payload) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = payload || {};
@@ -593,15 +647,15 @@ function syncCalendarManual() {
   const sync = syncCalendarIncome_({ autoMode: false });
   try {
     if (!sync.ok) {
-      const prefix = sync.alreadySynced ? '⛔ Không thể đồng bộ lại!\n\n' : '⚠️ Không thể đồng bộ Google Calendar:\n';
-      SpreadsheetApp.getUi().alert(prefix + (sync.error || 'Chưa cấp quyền đọc Lịch.'));
+      SpreadsheetApp.getUi().alert('⚠️ Không thể đồng bộ Google Calendar:\n' + (sync.error || 'Chưa cấp quyền đọc Lịch.'));
       return;
     }
     SpreadsheetApp.getUi().alert(
-      '✅ Đồng bộ Google Calendar thành công!\n\n' +
+      '✅ Đồng bộ lịch Đi hát cả tháng thành công!\n\n' +
       '• Khoảng quét: ' + sync.rangeFrom + ' → ' + sync.rangeTo + '\n' +
-      '• Đã cộng Thu nhập Đi hát: ' + sync.addedSingCount + ' buổi (+' + formatVND_(sync.addedSingAmount) + ')\n' +
-      '• Lịch sắp tới cập nhật vào KeHoach_SuKien: ' + sync.upcomingSyncedCount + ' buổi (Dự kiến +' + formatVND_(sync.upcomingSingAmount + sync.upcomingTeachAmount) + ')'
+      '• Tổng kế hoạch Đi hát tháng: ' + sync.plannedSingMonthCount + ' buổi (' + formatVND_(sync.plannedSingMonthAmount) + ')\n' +
+      '• Đã tự động chuyển sang Thực thu (GiaoDich): ' + sync.addedSingCount + ' buổi mới (+' + formatVND_(sync.addedSingAmount) + ')\n' +
+      '• Buổi sắp diễn ra còn lại: ' + sync.upcomingSingCount + ' buổi (+' + formatVND_(sync.upcomingSingAmount) + ')'
     );
   } catch (e) {}
 }
@@ -844,7 +898,6 @@ function sendWeeklyReport() {
     '<p style="margin:4px 0 0;opacity:0.9;font-size:13px;">Kỳ báo cáo tuần: ' + startStr + ' đến ' + endStr + '</p>' +
     '</div>' +
     '<div style="border:1px solid #e5e7eb;border-top:none;padding:22px 24px;border-radius:0 0 10px 10px;">' +
-
     '<h3 style="margin-top:0;color:#0f766e;">1. Tổng kết 7 ngày qua</h3>' +
     '<table style="width:100%;border-collapse:collapse;margin-bottom:16px;"><tr>' +
     '<td style="width:50%;padding:12px;background:#ecfdf5;border-radius:8px;text-align:center;">' +
@@ -855,51 +908,32 @@ function sendWeeklyReport() {
     '<div style="font-size:12px;color:#b91c1c;">TỔNG CHI TUẦN NÀY</div>' +
     '<div style="font-size:18px;font-weight:bold;color:#dc2626;margin-top:4px;">' + formatVND_(weekExpense) + '</div></td>' +
     '</tr></table>' +
-
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Danh mục chi (Tuần)</th>' +
     '<th style="padding:8px;text-align:right;">Số tiền</th><th style="padding:8px;text-align:right;">Tỷ trọng</th></tr></thead>' +
     '<tbody>' + weekCatRows + '</tbody></table>' +
-
     '<h3 style="color:#0f766e;">2. So sánh Thu - Chi hằng tháng (' + curMonth + ' vs ' + prevMonth + ')</h3>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
-    '<thead><tr style="background:#f9fafb;">' +
-    '<th style="padding:8px;text-align:left;">Chỉ tiêu</th>' +
-    '<th style="padding:8px;text-align:right;">Tháng ' + prevMonth + '</th>' +
-    '<th style="padding:8px;text-align:right;">Tháng ' + curMonth + '</th></tr></thead><tbody>' +
+    '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Chỉ tiêu</th>' +
+    '<th style="padding:8px;text-align:right;">Tháng ' + prevMonth + '</th><th style="padding:8px;text-align:right;">Tháng ' + curMonth + '</th></tr></thead><tbody>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;">Tổng Thu</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevInc) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#059669;font-weight:bold;">' + formatVND_(curInc) + '</td></tr>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;">Tổng Chi</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevExp) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#dc2626;font-weight:bold;">' + formatVND_(curExp) + '</td></tr>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;"><strong>Chênh lệch (Tiết kiệm)</strong></td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevNet) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;">' + formatVND_(curNet) + '</td></tr>' +
     '<tr><td style="padding:8px;">Biến động chi so với tháng trước</td><td colspan="2" style="padding:8px;text-align:right;font-weight:bold;">' + expDiffPct + '</td></tr>' +
     '</tbody></table>' +
-
     '<h3 style="color:#0f766e;">3. Tình hình hạn mức tháng ' + curMonth + '</h3>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Danh mục</th>' +
     '<th style="padding:8px;text-align:right;">Đã chi</th><th style="padding:8px;text-align:right;">Hạn mức</th>' +
     '<th style="padding:8px;text-align:right;">Tỷ lệ</th></tr></thead><tbody>' + budgetRows + '</tbody></table>' +
-
-    '<h3 style="color:#0f766e;">4. Dự báo Thu nhập Đi hát & Đi dạy tuần tới (Quét từ Google Calendar: ' + calForecast.rangeLabel + ')</h3>' +
-    '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;"><tr>' +
-    '<td style="width:33%;padding:10px;background:#ecfdf5;border-radius:8px;text-align:center;"><div style="font-size:11px;color:#047857;">DỰ KIẾN ĐI HÁT</div><div style="font-size:16px;font-weight:bold;color:#059669;margin-top:3px;">' + formatVND_(calForecast.singTotal) + '</div></td>' +
-    '<td style="width:6px;"></td>' +
-    '<td style="width:33%;padding:10px;background:#eff6ff;border-radius:8px;text-align:center;"><div style="font-size:11px;color:#1d4ed8;">DỰ KIẾN ĐI DẠY</div><div style="font-size:16px;font-weight:bold;color:#2563eb;margin-top:3px;">' + formatVND_(calForecast.teachTotal) + '</div></td>' +
-    '<td style="width:6px;"></td>' +
-    '<td style="width:33%;padding:10px;background:#f0fdfa;border-radius:8px;text-align:center;"><div style="font-size:11px;color:#0f766e;">TỔNG DỰ KIẾN TUẦN SAU</div><div style="font-size:16px;font-weight:bold;color:#0f766e;margin-top:3px;">' + formatVND_(calForecast.grandTotal) + '</div></td>' +
-    '</tr></table>' +
+    '<h3 style="color:#0f766e;">4. Dự báo Thu nhập Đi hát & Đi dạy tuần tới (' + calForecast.rangeLabel + ')</h3>' +
     '<p style="font-size:12px;color:#4b5563;margin:0 0 10px;">Thực thu 7 ngày qua: Đi hát <strong>' + formatVND_(weekSingIncome) + '</strong> • Đi dạy <strong>' + formatVND_(weekTeachIncome) + '</strong></p>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Ngày</th><th style="padding:8px;text-align:left;">Lịch trên Calendar</th><th style="padding:8px;text-align:left;">Nhóm</th><th style="padding:8px;text-align:right;">Số tiền</th></tr></thead>' +
     '<tbody>' + calForecast.rowsHtml + '</tbody></table>' +
-
-    '<h3 style="color:#0f766e;">5. Sự kiện & Dự kiến Thu - Chi tuần tới (Tab KeHoach_SuKien)</h3>' +
+    '<h3 style="color:#0f766e;">5. Sự kiện & Kế hoạch tuần tới</h3>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
-    '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Ngày</th>' +
-    '<th style="padding:8px;text-align:left;">Sự kiện</th><th style="padding:8px;text-align:left;">Loại</th>' +
-    '<th style="padding:8px;text-align:right;">Dự kiến</th></tr></thead><tbody>' + eventRows + '</tbody></table>' +
-
-    '<p style="margin-top:20px;font-size:12px;color:#6b7280;">' +
-    'Xem chi tiết tại <a href="' + SpreadsheetApp.getActiveSpreadsheet().getUrl() + '">Google Sheet Quản Lý Chi Tiêu</a>.</p>' +
+    '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Ngày</th><th style="padding:8px;text-align:left;">Sự kiện</th><th style="padding:8px;text-align:left;">Loại</th><th style="padding:8px;text-align:right;">Dự kiến</th></tr></thead><tbody>' + eventRows + '</tbody></table>' +
     '</div></div>';
 
   MailApp.sendEmail({
@@ -1126,7 +1160,7 @@ function completeEventAndRecord_(payload) {
         category: ev.category || (isInc ? 'Thu nhập khác' : 'Khác'),
         amount: ev.amount,
         note: 'Chốt lịch: ' + ev.name,
-        source: id.indexOf('CALSK-') === 0 ? 'Google Calendar' : 'Kế hoạch tuần tới'
+        source: id.indexOf('CALSK-') === 0 ? 'Google Calendar' : 'Kế hoạch tháng'
       });
     }
   }
@@ -1177,7 +1211,7 @@ function getTransactions_(ssOpt) {
   const list = [];
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
-    if (!r[0] && !r[6]) continue;
+    if (!r[0] && r[6] === '') continue;
     const dateVal = fastDateVN_(r[1]);
     const monthVal = r[3] ? String(r[3]).substring(0, 7) : dateVal.substring(0, 7);
     list.push({
@@ -1351,6 +1385,11 @@ function apiAddTransaction(payload) {
   return { status: 'ok', ...addTransaction_(payload) };
 }
 
+function apiUpdateTransaction(payload) {
+  const res = updateTransaction_(payload || {});
+  return { status: res.ok ? 'ok' : 'not_found', ...res, data: getFullDashboardData_({ skipCache: true }) };
+}
+
 function apiDeleteTransaction(id) {
   return { status: deleteTransaction_(id) ? 'ok' : 'not_found', id: id };
 }
@@ -1399,7 +1438,7 @@ function apiSyncCalendar(options) {
 
 /**
  * ============================================================================
- * 7. ĐỒNG BỘ GOOGLE CALENDAR 2 CHIỀU & TỰ ĐỘNG CỘNG THU NHẬP ĐI HÁT
+ * 7. ĐỒNG BỘ GOOGLE CALENDAR NGUYÊN 1 THÁNG (GIỮ KẾ HOẠCH THÁNG + TỰ CHUYỂN THỰC THU)
  * ============================================================================
  */
 
@@ -1494,7 +1533,6 @@ function parseCalendarIncomeEvent_(ev) {
   const lowerTitle = title.toLowerCase();
   const combinedLower = (title + ' ' + desc).toLowerCase();
 
-  // Bỏ qua sự kiện nhắc gia hạn học phí
   if (lowerTitle.indexOf('nhắc gia hạn') !== -1) return { matched: false };
 
   const isExplicitExpense =
@@ -1597,36 +1635,12 @@ function parseExplicitCurrencyAmount_(text) {
   return 0;
 }
 
-function getSingSyncWeekInfo_(refDate) {
-  const base = refDate ? new Date(refDate.getTime()) : new Date();
-  const y = Number(Utilities.formatDate(base, TIMEZONE, 'yyyy'));
-  const m = Number(Utilities.formatDate(base, TIMEZONE, 'MM')) - 1;
-  const d = Number(Utilities.formatDate(base, TIMEZONE, 'dd'));
-  const localDay = new Date(y, m, d);
-  const dow = localDay.getDay();
-  const cycleStart = new Date(y, m, d - dow);
-  const schedMon = new Date(cycleStart.getFullYear(), cycleStart.getMonth(), cycleStart.getDate() + 1);
-  const schedSun = new Date(cycleStart.getFullYear(), cycleStart.getMonth(), cycleStart.getDate() + 7);
-
-  const weekKey = formatDate_(cycleStart);
-  const monLabel = Utilities.formatDate(schedMon, TIMEZONE, 'dd/MM');
-  const sunLabel = Utilities.formatDate(schedSun, TIMEZONE, 'dd/MM/yyyy');
-  return {
-    weekKey: weekKey,
-    weekLabel: monLabel + ' - ' + sunLabel
-  };
-}
-
-function formatVietnameseFullDate_(d) {
-  const dd = Utilities.formatDate(d, TIMEZONE, 'dd');
-  const mm = Utilities.formatDate(d, TIMEZONE, 'MM');
-  const yyyy = Utilities.formatDate(d, TIMEZONE, 'yyyy');
-  return 'ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy;
-}
-
 /**
- * Đồng bộ Google Calendar -> Tự động cộng thu nhập Đi hát vào GiaoDich
- * (Đi dạy KHÔNG tự cộng vào GiaoDich từ Calendar; chỉ ghi khi có lệnh xác nhận đóng tiền).
+ * Đồng bộ Google Calendar NGUYÊN 1 THÁNG:
+ * - Mặc định quét từ ngày 01 đến ngày cuối của tháng đang chọn (hoặc tháng hiện tại).
+ * - Không khóa giới hạn 1 tuần; chống trùng tuyệt đối bằng mã hash CAL- / CALSK-.
+ * - Luôn giữ nguyên số kế hoạch Đi hát của cả tháng trong KeHoach_SuKien để làm báo cáo tháng.
+ * - Khi qua ngày/giờ đi hát, tự động chuyển sang thực tế thu trong GiaoDich.
  */
 function syncCalendarIncome_(options) {
   const opts = options || {};
@@ -1638,9 +1652,7 @@ function syncCalendarIncome_(options) {
   const summary = {
     ok: false,
     alreadySynced: false,
-    weekKey: '',
-    weekLabel: '',
-    syncedDateText: '',
+    monthKey: '',
     calendarName: '',
     rangeFrom: '',
     rangeTo: '',
@@ -1655,6 +1667,8 @@ function syncCalendarIncome_(options) {
     upcomingSyncedCount: 0,
     upcomingSingCount: 0,
     upcomingSingAmount: 0,
+    plannedSingMonthCount: 0,
+    plannedSingMonthAmount: 0,
     upcomingTeachCount: 0,
     upcomingTeachAmount: 0,
     addedTransactions: []
@@ -1666,50 +1680,21 @@ function syncCalendarIncome_(options) {
     const currentHour = Number(Utilities.formatDate(now, TIMEZONE, 'H'));
     const props = PropertiesService.getScriptProperties();
 
-    let weekInfo = null;
-    let syncLockMap = {};
-    if (!autoMode) {
-      weekInfo = getSingSyncWeekInfo_(now);
-      try {
-        const parsedLock = JSON.parse(props.getProperty('SING_WEEKLY_SYNC_LOCK_V2') || '{}');
-        if (parsedLock && typeof parsedLock === 'object' && !Array.isArray(parsedLock)) {
-          syncLockMap = parsedLock;
-        }
-      } catch (e) {
-        syncLockMap = {};
-      }
-
-      const existingLock = syncLockMap[weekInfo.weekKey];
-      if (existingLock && existingLock.syncedDateText) {
-        summary.ok = false;
-        summary.alreadySynced = true;
-        summary.weekKey = weekInfo.weekKey;
-        summary.weekLabel = weekInfo.weekLabel;
-        summary.syncedDateText = existingLock.syncedDateText;
-        summary.error =
-          'Bạn đã đồng bộ tiền lịch đi hát tuần ' + weekInfo.weekLabel +
-          ' vào ' + existingLock.syncedDateText + '. Mỗi tuần chỉ được đồng bộ 1 lần.';
-        return summary;
-      }
-    }
-
     let rangeStart;
-    if (opts.fromDate) {
-      rangeStart = parseLocalDate_(opts.fromDate, 0, 0, 0);
-    } else if (autoMode) {
-      rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 0, 0, 0);
-    } else {
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
-      const twoWeeksAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 0, 0, 0);
-      rangeStart = monthStart < twoWeeksAgo ? monthStart : twoWeeksAgo;
-    }
-
     let rangeEnd;
-    if (opts.toDate) {
+    if (opts.fromDate && opts.toDate) {
+      rangeStart = parseLocalDate_(opts.fromDate, 0, 0, 0);
       rangeEnd = parseLocalDate_(opts.toDate, 23, 59, 59);
+      summary.monthKey = String(opts.fromDate).substring(0, 7);
+    } else if (opts.month && /^\d{4}-\d{2}$/.test(String(opts.month).trim())) {
+      const mp = String(opts.month).trim().split('-').map(Number);
+      rangeStart = new Date(mp[0], mp[1] - 1, 1, 0, 0, 0);
+      rangeEnd = new Date(mp[0], mp[1], 0, 23, 59, 59);
+      summary.monthKey = String(opts.month).trim();
     } else {
-      const daysForward = Number(opts.daysForward || 21);
-      rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysForward, 23, 59, 59);
+      rangeStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+      summary.monthKey = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM');
     }
 
     const cfg = getConfig_();
@@ -1770,6 +1755,9 @@ function syncCalendarIncome_(options) {
       if (!parsed.matched) return;
       summary.matchedCount++;
 
+      // Chỉ đồng bộ lịch Đi hát từ Calendar (lịch Đi dạy quản lý riêng theo khóa & xác nhận đóng tiền)
+      if (parsed.category !== 'Đi hát') return;
+
       const dateCompact = parsed.date.replace(/-/g, '');
       const txId = 'CAL-' + dateCompact + '-' + parsed.hash;
       const skId = 'CALSK-' + dateCompact + '-' + parsed.hash;
@@ -1783,62 +1771,22 @@ function syncCalendarIncome_(options) {
         ? (parsed.date < todayStr || (parsed.date === todayStr && (forceIncludeToday || (!autoMode && currentHour >= 21))))
         : (parsed.endTime.getTime() <= now.getTime() || (forceIncludeToday && parsed.date === todayStr));
 
-      if (isCompleted) {
-        // Chỉ tự động ghi thu nhập Đi hát vào GiaoDich; Đi dạy chỉ ghi khi người dùng xác nhận đóng tiền
-        if (recordPast && parsed.category === 'Đi hát') {
-          const alreadyRecorded = Boolean(existingTxIds[txId]) || (autoMode && Boolean(syncedHistorySet[txId]));
-          if (!alreadyRecorded) {
-            const notePrefix = parsed.timeLabel ? ('[Lịch ' + parsed.timeLabel + '] ') : '[Lịch] ';
-            const txRes = addTransaction_({
-              id: txId,
-              date: parsed.date,
-              type: 'Thu nhập',
-              category: parsed.category,
-              amount: parsed.amount,
-              note: notePrefix + parsed.title,
-              source: 'Google Calendar'
-            });
+      const targetStatus = (isCompleted || existingTxIds[txId]) ? 'Đã hoàn thành' : 'Sắp diễn ra';
+      const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
 
-            existingTxIds[txId] = true;
-            if (!syncedHistorySet[txId]) {
-              syncedHistory.push(txId);
-              syncedHistorySet[txId] = true;
-              historyChanged = true;
-            }
-
-            summary.addedCount++;
-            summary.addedTotalAmount += parsed.amount;
-            summary.addedSingCount++;
-            summary.addedSingAmount += parsed.amount;
-            summary.addedTransactions.push(txRes.transaction);
-          }
-        }
-
-        if (existingSk && existingSk.status !== 'Đã hoàn thành') {
-          evSheet.getRange(existingSk.rowIndex, 6).setValue('Đã hoàn thành');
-          existingSk.status = 'Đã hoàn thành';
-        }
-      } else if (syncUpcoming && parsed.category === 'Đi hát') {
-        // Đồng bộ lịch Đi hát sắp tới từ Calendar vào KeHoach_SuKien
-        // (Lịch Đi dạy theo khóa đã được quản lý trực tiếp bởi @chitieu theo từng buổi 1..N)
-        if (existingTxIds[txId]) {
-          if (existingSk && existingSk.status !== 'Đã hoàn thành') {
-            evSheet.getRange(existingSk.rowIndex, 6).setValue('Đã hoàn thành');
-          }
-          return;
-        }
-
-        const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
+      // 1. LUÔN giữ nguyên số kế hoạch Đi hát trong tab KeHoach_SuKien cho cả tháng để làm báo cáo tháng
+      if (syncUpcoming || isCompleted) {
         if (existingSk) {
           evSheet.getRange(existingSk.rowIndex, 2, 1, 7).setValues([[
             parsed.date,
             parsed.title,
             'Thu dự kiến',
             parsed.amount,
-            existingSk.status === 'Đã hoàn thành' ? 'Đã hoàn thành' : 'Sắp diễn ra',
+            targetStatus,
             skNote,
             parsed.category
           ]]);
+          existingSk.status = targetStatus;
         } else {
           const nextSkRow = evSheet.getLastRow() + 1;
           evSheet.getRange(nextSkRow, 1, 1, 8).setValues([[
@@ -1847,43 +1795,58 @@ function syncCalendarIncome_(options) {
             parsed.title,
             'Thu dự kiến',
             parsed.amount,
-            'Sắp diễn ra',
+            targetStatus,
             skNote,
             parsed.category
           ]]);
-          skRowMap[skId] = { rowIndex: nextSkRow, status: 'Sắp diễn ra' };
+          skRowMap[skId] = { rowIndex: nextSkRow, status: targetStatus };
         }
 
-        summary.upcomingSyncedCount++;
-        summary.upcomingSingCount++;
-        summary.upcomingSingAmount += parsed.amount;
+        summary.plannedSingMonthCount++;
+        summary.plannedSingMonthAmount += parsed.amount;
+        if (targetStatus === 'Sắp diễn ra') {
+          summary.upcomingSyncedCount++;
+          summary.upcomingSingCount++;
+          summary.upcomingSingAmount += parsed.amount;
+        }
+      }
+
+      // 2. Qua ngày/giờ đi hát -> tự động đưa sang thực tế thu (GiaoDich) nếu chưa có mã txId
+      if (isCompleted && recordPast) {
+        const alreadyRecorded = Boolean(existingTxIds[txId]) || (autoMode && Boolean(syncedHistorySet[txId]));
+        if (!alreadyRecorded) {
+          const notePrefix = parsed.timeLabel ? ('[Lịch ' + parsed.timeLabel + '] ') : '[Lịch] ';
+          const txRes = addTransaction_({
+            id: txId,
+            date: parsed.date,
+            type: 'Thu nhập',
+            category: parsed.category,
+            amount: parsed.amount,
+            note: notePrefix + parsed.title,
+            source: 'Google Calendar'
+          });
+
+          existingTxIds[txId] = true;
+          if (!syncedHistorySet[txId]) {
+            syncedHistory.push(txId);
+            syncedHistorySet[txId] = true;
+            historyChanged = true;
+          }
+
+          summary.addedCount++;
+          summary.addedTotalAmount += parsed.amount;
+          summary.addedSingCount++;
+          summary.addedSingAmount += parsed.amount;
+          summary.addedTransactions.push(txRes.transaction);
+        }
       }
     });
 
     if (historyChanged) {
-      if (syncedHistory.length > 400) {
-        syncedHistory = syncedHistory.slice(-400);
+      if (syncedHistory.length > 500) {
+        syncedHistory = syncedHistory.slice(-500);
       }
       props.setProperty('CAL_AUTO_SYNCED_V1', JSON.stringify(syncedHistory));
-    }
-
-    if (!autoMode && weekInfo && (summary.addedSingCount + summary.upcomingSingCount) > 0) {
-      const syncedDateText = formatVietnameseFullDate_(now);
-      syncLockMap[weekInfo.weekKey] = {
-        weekKey: weekInfo.weekKey,
-        weekLabel: weekInfo.weekLabel,
-        syncedDateText: syncedDateText,
-        singCount: summary.addedSingCount + summary.upcomingSingCount,
-        syncedAt: now.toISOString()
-      };
-      const lockKeys = Object.keys(syncLockMap).sort();
-      if (lockKeys.length > 12) {
-        lockKeys.slice(0, lockKeys.length - 12).forEach(k => { delete syncLockMap[k]; });
-      }
-      props.setProperty('SING_WEEKLY_SYNC_LOCK_V2', JSON.stringify(syncLockMap));
-      summary.weekKey = weekInfo.weekKey;
-      summary.weekLabel = weekInfo.weekLabel;
-      summary.syncedDateText = syncedDateText;
     }
 
     SpreadsheetApp.flush();
