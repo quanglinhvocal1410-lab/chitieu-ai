@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" id="metaThemeColor" content="#0f766e" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,22 +15,91 @@
       --primary: #0f766e;
       --primary-dark: #115e59;
       --primary-soft: #f0fdfa;
+      --primary-border: #99f6e4;
       --bg: #f8fafc;
       --card: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --hover-bg: #f8fafc;
       --text: #0f172a;
+      --text-secondary: #334155;
       --muted: #64748b;
       --border: #e2e8f0;
+      --border-soft: #f1f5f9;
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
       --green: #059669;
       --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --green-text: #047857;
+      --green-sub: #065f46;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-sub: #1e40af;
       --red: #dc2626;
       --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --red-title: #991b1b;
       --amber: #d97706;
       --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
       --indigo: #4f46e5;
       --indigo-bg: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --indigo-title: #312e81;
+      --indigo-sub: #4338ca;
+      --expected-grad: linear-gradient(180deg, #f5f3ff 0%, #ffffff 100%);
+      --sync-grad: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+      --nav-bg-mobile: rgba(255, 255, 255, 0.97);
       --radius: 14px;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    [data-theme="dark"] {
+      --primary: #14b8a6;
+      --primary-dark: #0d9488;
+      --primary-soft: rgba(20, 184, 166, 0.14);
+      --primary-border: rgba(45, 212, 191, 0.35);
+      --bg: #0b1120;
+      --card: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #1e293b;
+      --hover-bg: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --border-soft: #1e293b;
+      --input-bg: #0f172a;
+      --input-border: #334155;
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --green-border: rgba(52, 211, 153, 0.32);
+      --green-text: #34d399;
+      --green-sub: #a7f3d0;
+      --blue: #60a5fa;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --blue-border: rgba(96, 165, 250, 0.32);
+      --blue-sub: #bfdbfe;
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(248, 113, 113, 0.35);
+      --red-title: #fca5a5;
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.35);
+      --amber-text: #fcd34d;
+      --indigo: #818cf8;
+      --indigo-bg: rgba(99, 102, 241, 0.16);
+      --indigo-border: rgba(129, 140, 248, 0.35);
+      --indigo-title: #c7d2fe;
+      --indigo-sub: #a5b4fc;
+      --expected-grad: linear-gradient(180deg, rgba(79, 70, 229, 0.16) 0%, #111827 100%);
+      --sync-grad: linear-gradient(180deg, rgba(20, 184, 166, 0.14) 0%, #111827 100%);
+      --nav-bg-mobile: rgba(17, 24, 39, 0.96);
     }
 
     * {
@@ -50,6 +119,7 @@
       line-height: 1.5;
       min-height: 100dvh;
       touch-action: manipulation;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .hidden { display: none !important; }
@@ -71,6 +141,7 @@
       top: 0;
       z-index: 40;
       padding-top: var(--safe-top);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .header-inner {
@@ -97,7 +168,7 @@
     nav#mainNav {
       display: flex;
       gap: 4px;
-      background: #f1f5f9;
+      background: var(--surface-3);
       padding: 4px;
       border-radius: 12px;
       overflow-x: auto;
@@ -109,7 +180,7 @@
     .nav-btn {
       border: none;
       background: transparent;
-      color: #475569;
+      color: var(--muted);
       padding: 8px 13px;
       border-radius: 9px;
       font-size: 13px;
@@ -124,23 +195,33 @@
       min-height: 38px;
     }
     .nav-btn .nav-ic { font-size: 15px; line-height: 1; }
-    .nav-btn:hover { background: #e2e8f0; color: var(--text); }
+    .nav-btn:hover { background: var(--border); color: var(--text); }
     .nav-btn.active { background: var(--primary); color: #fff; }
+    [data-theme="dark"] .nav-btn.active { color: #042f2e; font-weight: 700; }
 
     .badge-count {
-      background: #ccfbf1; color: #115e59; font-size: 11px;
+      background: var(--primary-soft); color: var(--primary); font-size: 11px;
       padding: 1px 7px; border-radius: 999px; font-weight: 700;
     }
-    .nav-btn.active .badge-count { background: rgba(255, 255, 255, 0.24); color: #fff; }
+    .nav-btn.active .badge-count { background: rgba(255, 255, 255, 0.24); color: inherit; }
 
     .header-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+
+    .theme-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; min-height: 36px; white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+
     .reload-btn {
       display: inline-flex; align-items: center; gap: 6px;
-      border: 1px solid #99f6e4; background: var(--primary-soft); color: var(--primary-dark);
+      border: 1px solid var(--primary-border); background: var(--primary-soft); color: var(--primary);
       padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
       cursor: pointer; transition: 0.15s; white-space: nowrap; min-height: 36px;
     }
-    .reload-btn:hover:not(:disabled) { background: #ccfbf1; border-color: var(--primary); }
+    .reload-btn:hover:not(:disabled) { border-color: var(--primary); filter: brightness(0.96); }
     .reload-btn:disabled { opacity: 0.7; cursor: wait; }
     .reload-icon { display: inline-block; font-size: 14px; line-height: 1; }
     .reload-btn.loading .reload-icon { animation: spin360 0.7s linear infinite; }
@@ -149,10 +230,10 @@
     .status-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      border: 1px solid #fde68a; background: var(--amber-bg); color: #92400e;
+      border: 1px solid var(--amber-border); background: var(--amber-bg); color: var(--amber-text);
       white-space: nowrap;
     }
-    .status-pill.connected { border-color: #a7f3d0; background: var(--green-bg); color: #065f46; }
+    .status-pill.connected { border-color: var(--green-border); background: var(--green-bg); color: var(--green-text); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
     .status-pill.connected .dot { background: #10b981; }
 
@@ -168,15 +249,33 @@
       border-radius: var(--radius); padding: 18px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       min-width: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
-    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
     .card-sub { font-size: 12px; color: var(--muted); }
+    .sub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .surface-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
 
     /* HERO VOICE BOX */
     .hero {
       background: linear-gradient(135deg, #115e59 0%, #0f766e 55%, #047857 100%);
       color: #fff; border-radius: 18px; padding: 20px;
       box-shadow: 0 10px 24px -14px rgba(15, 118, 110, 0.55);
+    }
+    [data-theme="dark"] .hero {
+      background: linear-gradient(135deg, #0f292e 0%, #114b46 55%, #064e3b 100%);
+      border: 1px solid rgba(45, 212, 191, 0.22);
     }
     .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .hero-tag {
@@ -190,22 +289,24 @@
       border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 10px;
       padding: 8px 12px; font-size: 14px; font-weight: 600; outline: none; min-height: 40px;
     }
-    .month-select option { color: #0f172a; }
+    .month-select option { color: #0f172a; background: #fff; }
+    [data-theme="dark"] .month-select option { color: #f1f5f9; background: #0f172a; }
 
     .voice-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .voice-input-wrap { position: relative; flex: 1; min-width: 220px; }
     .voice-input {
-      width: 100%; border: none; border-radius: 12px;
+      width: 100%; border: 1px solid transparent; border-radius: 12px;
       padding: 13px 50px 13px 16px; font-size: 15px; font-weight: 500;
-      color: var(--text); outline: none; min-height: 48px;
+      background: var(--input-bg); color: var(--text); outline: none; min-height: 48px;
     }
+    [data-theme="dark"] .voice-input { border-color: rgba(255, 255, 255, 0.16); }
     .mic-btn {
       position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
       width: 38px; height: 38px; border-radius: 9px; border: none;
       background: var(--primary); color: #fff; cursor: pointer; font-size: 17px;
       display: flex; align-items: center; justify-content: center;
     }
-    .mic-btn.listening { background: var(--red); animation: pulse 1.3s infinite; }
+    .mic-btn.listening { background: #dc2626; animation: pulse 1.3s infinite; }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
       70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
@@ -221,14 +322,16 @@
     .btn-amber { background: #fbbf24; color: #0f172a; }
     .btn-amber:hover { background: #fcd34d; }
     .btn-primary { background: var(--primary); color: #fff; }
+    [data-theme="dark"] .btn-primary { color: #042f2e; }
     .btn-primary:hover { background: var(--primary-dark); }
-    .btn-indigo { background: var(--indigo); color: #fff; }
+    .btn-indigo { background: #4f46e5; color: #fff; }
     .btn-indigo:hover { background: #4338ca; }
     .btn-dark { background: #0f172a; color: #fff; }
+    [data-theme="dark"] .btn-dark { background: #334155; color: #f8fafc; }
     .btn-dark:hover { background: #1e293b; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-danger { background: var(--red); color: #fff; }
+    .btn-outline { background: var(--card); color: var(--text-secondary); border: 1px solid var(--input-border); }
+    .btn-outline:hover { background: var(--surface-2); }
+    .btn-danger { background: #dc2626; color: #fff; }
     .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; min-height: 36px; }
 
     .preview-bar {
@@ -254,12 +357,27 @@
     .sample-chip:hover { background: rgba(255, 255, 255, 0.28); }
 
     .alert-banner {
-      background: var(--red-bg); border: 1px solid #fecaca; border-radius: var(--radius);
+      background: var(--red-bg); border: 1px solid var(--red-border); border-radius: var(--radius);
       padding: 14px 18px; display: flex; justify-content: space-between;
       align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .alert-banner h3 { font-size: 14px; color: #991b1b; }
-    .alert-banner p { font-size: 13px; color: #b91c1c; margin-top: 2px; }
+    .alert-banner h3 { font-size: 14px; color: var(--red-title); }
+    .alert-banner p { font-size: 13px; color: var(--red); margin-top: 2px; }
+
+    /* EXPECTED INCOME CARDS */
+    .expected-panel {
+      gap: 14px;
+      border-left: 4px solid var(--indigo);
+      background: var(--expected-grad);
+    }
+    .sync-panel {
+      gap: 12px;
+      border-left: 4px solid var(--primary);
+      background: var(--sync-grad);
+    }
+    .box-sing { background: var(--green-bg); border: 1px solid var(--green-border); border-radius: 12px; padding: 13px 15px; }
+    .box-teach { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 12px; padding: 13px 15px; }
+    .box-salary { background: var(--indigo-bg); border: 1px solid var(--indigo-border); border-radius: 12px; padding: 13px 15px; }
 
     /* RESPONSIVE GRIDS */
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -274,21 +392,22 @@
     .text-red { color: var(--red); }
     .text-teal { color: var(--primary); }
     .text-indigo { color: var(--indigo); }
+    .text-blue { color: var(--blue); }
 
-    .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-track { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .progress-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.3s; }
     .chart-box { position: relative; height: 290px; width: 100%; margin-top: 12px; }
 
     /* FORMS */
     .form-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
     .field { min-width: 0; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
     .input, select.input {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-      padding: 9px 12px; font-size: 14px; background: #fff; color: var(--text);
+      width: 100%; border: 1px solid var(--input-border); border-radius: 10px;
+      padding: 9px 12px; font-size: 14px; background: var(--input-bg); color: var(--text);
       outline: none; min-height: 42px;
     }
-    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18); }
 
     /* TABLES */
     .table-wrap {
@@ -296,16 +415,16 @@
       -webkit-overflow-scrolling: touch;
       margin-top: 12px;
       border-radius: 10px;
-      border: 1px solid #f1f5f9;
+      border: 1px solid var(--border);
     }
     table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
     th {
-      text-align: left; padding: 11px 12px; background: #f8fafc;
+      text-align: left; padding: 11px 12px; background: var(--surface-2);
       border-bottom: 1px solid var(--border); font-size: 11px;
       text-transform: uppercase; color: var(--muted); white-space: nowrap;
     }
-    td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; }
-    tr:hover td { background: #f8fafc; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+    tr:hover td { background: var(--hover-bg); }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
 
@@ -313,16 +432,16 @@
     .pill-green { background: var(--green-bg); color: var(--green); }
     .pill-red { background: var(--red-bg); color: var(--red); }
     .pill-amber { background: var(--amber-bg); color: var(--amber); }
-    .pill-slate { background: #f1f5f9; color: #475569; }
-    .pill-blue { background: #eff6ff; color: #1d4ed8; }
+    .pill-slate { background: var(--surface-3); color: var(--text-secondary); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue); }
     .pill-indigo { background: var(--indigo-bg); color: var(--indigo); }
 
-    .list-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #f1f5f9; }
+    .list-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border-soft); }
     .list-row:last-child { border-bottom: none; }
 
     .event-item {
-      border: 1px solid var(--border); border-left: 4px solid #6366f1;
-      border-radius: 12px; padding: 13px 15px; background: #fff;
+      border: 1px solid var(--border); border-left: 4px solid var(--indigo);
+      border-radius: 12px; padding: 13px 15px; background: var(--card);
       display: flex; justify-content: space-between; align-items: center;
       gap: 12px; flex-wrap: wrap;
     }
@@ -330,7 +449,7 @@
     .event-item.exp { border-left-color: var(--red); }
     .event-item.done { opacity: 0.65; }
 
-    .budget-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .budget-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--card); }
     .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -340,11 +459,19 @@
     }
     .toast {
       padding: 12px 15px; border-radius: 11px; color: #fff; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); background: #0f766e;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); background: #0f766e;
     }
     .toast.warn { background: #d97706; }
     .toast.err { background: #dc2626; }
     .toast.info { background: #334155; }
+
+    code {
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
 
     /* ============================================================
        TABLET RESPONSIVE (769px - 1180px: Samsung Tab S10 FE, iPad)
@@ -374,14 +501,13 @@
         padding-bottom: calc(86px + var(--safe-bottom));
       }
 
-      /* Biến thanh Nav thành Bottom Bar cố định ở đáy màn hình Android */
       nav#mainNav {
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
         z-index: 60;
-        background: rgba(255, 255, 255, 0.97);
+        background: var(--nav-bg-mobile);
         backdrop-filter: blur(10px);
         border-top: 1px solid var(--border);
         border-radius: 0;
@@ -389,7 +515,7 @@
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 2px;
-        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.14);
       }
 
       nav#mainNav .nav-btn {
@@ -418,14 +544,15 @@
 
       .brand-icon { width: 34px; height: 34px; font-size: 16px; }
       .brand h1 { font-size: 16px; }
-      .status-pill { padding: 5px 9px; font-size: 11px; }
-      .reload-btn { padding: 6px 10px; font-size: 11px; }
+      .status-pill { padding: 5px 8px; font-size: 11px; }
+      .reload-btn { padding: 6px 9px; font-size: 11px; }
+      .theme-btn { padding: 6px 9px; font-size: 12px; }
+      .theme-label { display: none; }
 
       .card { padding: 14px; border-radius: 12px; }
       .hero { padding: 16px; border-radius: 14px; }
       .hero-top { margin-bottom: 10px; }
 
-      /* Ngăn Android tự động zoom khi nhập liệu */
       .input, select.input, .voice-input, .month-select {
         font-size: 16px;
         min-height: 44px;
@@ -476,6 +603,10 @@
       </nav>
 
       <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="theme-btn" title="Chuyển chế độ Sáng / Tối (Dark Mode)">
+          <span id="themeIcon">🌙</span>
+          <span class="theme-label" id="themeLabel">Tối</span>
+        </button>
         <button type="button" id="quickReloadBtn" class="reload-btn" title="Lấy dữ liệu mới nhất từ Google Sheet">
           <span class="reload-icon" id="quickReloadIcon">↻</span>
           <span id="quickReloadLabel">Làm mới</span>
@@ -562,10 +693,10 @@
       </div>
 
       <!-- MỤC THU DỰ KIẾN (ĐI HÁT + ĐI DẠY + LƯƠNG CUSTOM TRÊN APP) -->
-      <div class="card stack" style="gap:14px;border-left:4px solid var(--indigo);background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);">
+      <div class="card stack expected-panel">
         <div class="flex-between">
           <div>
-            <div class="card-title" style="color:#312e81;">🔮 Mục Thu Dự Kiến (Đi hát • Đi dạy • Lương tự custom)</div>
+            <div class="card-title" style="color:var(--indigo-title);">🔮 Mục Thu Dự Kiến (Đi hát • Đi dạy • Lương tự custom)</div>
             <div class="card-sub">Tự động cộng dồn lịch <strong>Đi hát</strong>, <strong>Đi dạy</strong> sắp tới từ Calendar/Sheet và mức <strong>Lương dự kiến</strong> tự nhập.</div>
           </div>
           <div class="flex-row">
@@ -575,25 +706,25 @@
         </div>
 
         <div class="grid-4">
-          <div style="background:var(--green-bg);border:1px solid #a7f3d0;border-radius:12px;padding:13px 15px;">
-            <div class="kpi-label" style="color:#047857;">🎤 Dự kiến Đi hát</div>
+          <div class="box-sing">
+            <div class="kpi-label" style="color:var(--green-text);">🎤 Dự kiến Đi hát</div>
             <div class="kpi-value text-green" style="font-size:20px;" id="kpiExpSing">0 ₫</div>
-            <div class="kpi-sub" style="color:#065f46;" id="kpiExpSingMeta">0 show sắp diễn ra</div>
+            <div class="kpi-sub" style="color:var(--green-sub);" id="kpiExpSingMeta">0 show sắp diễn ra</div>
           </div>
-          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:13px 15px;">
-            <div class="kpi-label" style="color:#1d4ed8;">🎹 Dự kiến Đi dạy</div>
-            <div class="kpi-value" style="font-size:20px;color:#1d4ed8;" id="kpiExpTeach">0 ₫</div>
-            <div class="kpi-sub" style="color:#1e40af;" id="kpiExpTeachMeta">0 khóa/buổi sắp tới</div>
+          <div class="box-teach">
+            <div class="kpi-label" style="color:var(--blue);">🎹 Dự kiến Đi dạy</div>
+            <div class="kpi-value text-blue" style="font-size:20px;" id="kpiExpTeach">0 ₫</div>
+            <div class="kpi-sub" style="color:var(--blue-sub);" id="kpiExpTeachMeta">0 khóa/buổi sắp tới</div>
           </div>
-          <div style="background:var(--indigo-bg);border:1px solid #c7d2fe;border-radius:12px;padding:13px 15px;">
-            <div class="kpi-label" style="color:#4338ca;">💼 Dự kiến Lương (Tự custom)</div>
+          <div class="box-salary">
+            <div class="kpi-label" style="color:var(--indigo-sub);">💼 Dự kiến Lương (Tự custom)</div>
             <div class="flex-row" style="margin-top:6px;flex-wrap:nowrap;">
-              <input type="number" id="customExpectedSalaryInput" class="input text-right" step="500000" style="font-weight:800;color:#312e81;background:#fff;min-width:0;flex:1;" placeholder="17600000" />
+              <input type="number" id="customExpectedSalaryInput" class="input text-right" step="500000" style="font-weight:800;color:var(--indigo-title);min-width:0;flex:1;" placeholder="17600000" />
               <button type="button" id="saveCustomSalaryBtn" class="btn btn-indigo btn-sm">Lưu</button>
             </div>
-            <div class="kpi-sub" style="color:#4338ca;">Tự nhập lương dự kiến tháng</div>
+            <div class="kpi-sub" style="color:var(--indigo-sub);">Tự nhập lương dự kiến tháng</div>
           </div>
-          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:13px 15px;">
+          <div class="surface-box">
             <div class="kpi-label">📊 Đã thực thu trong tháng</div>
             <div class="kpi-value text-teal" style="font-size:18px;" id="kpiActualSubBreakdown">0 ₫</div>
             <div class="kpi-sub" id="kpiActualSubMeta">Hát: 0đ • Dạy: 0đ • Lương: 0đ</div>
@@ -602,12 +733,12 @@
 
         <!-- BIỂU ĐỒ THU DỰ KIẾN VS THU THỰC TẾ -->
         <div class="grid-charts">
-          <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0;">
+          <div class="sub-card">
             <div class="card-title" style="font-size:14px;">Biểu đồ Thu Dự Kiến vs. Thu Thực Tế theo nguồn</div>
             <div class="card-sub">So sánh trực quan 3 nguồn: Đi hát, Đi dạy và Lương</div>
             <div class="chart-box" style="height:240px;"><canvas id="expectedIncomeChart"></canvas></div>
           </div>
-          <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0;">
+          <div class="sub-card">
             <div class="card-title" style="font-size:14px;">Cơ cấu Thu Dự Kiến tháng</div>
             <div class="card-sub">Tỷ trọng % đóng góp của từng nguồn thu</div>
             <div class="chart-box" style="height:240px;"><canvas id="expectedDonutChart"></canvas></div>
@@ -740,7 +871,7 @@
 
     <!-- TAB 3: EVENTS & CALENDAR SYNC -->
     <section id="tab-events" class="stack hidden">
-      <div class="card stack" style="gap:12px;border-left:4px solid var(--primary);background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);">
+      <div class="card stack sync-panel">
         <div class="flex-between">
           <div>
             <div class="card-title">🔄 Đồng bộ Google Calendar & Cập nhật Thu Dự Kiến</div>
@@ -758,12 +889,12 @@
             <label>Đến ngày</label>
             <input type="date" id="calSyncTo" class="input" />
           </div>
-          <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;padding-top:14px;">
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;padding-top:14px;">
             <input type="checkbox" id="calSyncForceToday" style="width:18px;height:18px;" />
             Cộng luôn lịch Đi hát hôm nay vào Sổ
           </label>
         </div>
-        <div id="calSyncResultBox" class="hidden" style="background:#ffffff;border:1px solid #99f6e4;border-radius:10px;padding:11px 14px;font-size:13px;"></div>
+        <div id="calSyncResultBox" class="hidden sub-card" style="border-color:var(--primary-border);font-size:13px;"></div>
       </div>
 
       <div class="grid-4">
@@ -774,7 +905,7 @@
         </div>
         <div class="card">
           <div class="kpi-label">🎹 Dự Kiến Đi Dạy</div>
-          <div class="kpi-value" style="color:#1d4ed8;" id="evKpiTeach">0 ₫</div>
+          <div class="kpi-value text-blue" id="evKpiTeach">0 ₫</div>
           <div class="kpi-sub" id="evKpiTeachSub">0 buổi dạy sắp tới</div>
         </div>
         <div class="card">
@@ -866,16 +997,16 @@
           </div>
           <div class="field">
             <label>Lương dự kiến tự custom (VNĐ)</label>
-            <input type="number" id="lpCustomExpectedSalary" class="input text-right" step="500000" style="font-weight:700;color:#4338ca;" />
+            <input type="number" id="lpCustomExpectedSalary" class="input text-right" step="500000" style="font-weight:700;color:var(--indigo);" />
           </div>
-          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+          <div class="surface-box">
             <div class="kpi-label">Tổng Cơ Sở Thu Nhập Tháng</div>
             <div class="kpi-value text-teal" style="font-size:20px;" id="lpTotalBaseIncome">17.600.000 ₫</div>
             <div class="kpi-sub" id="lpPctSumBadge">Tổng tỷ lệ phân bổ: 100.0%</div>
           </div>
         </div>
 
-        <div class="card" style="background:#f8fafc;">
+        <div class="surface-box">
           <div class="card-title" style="font-size:15px;">📊 Biểu đồ Phân bổ Ngân sách: Hạn mức theo % vs. Hạn mức tự đặt vs. Thực chi</div>
           <div class="card-sub">Tự động tính lại ngay khi bạn thay đổi % phân bổ hoặc mức lương bên trên</div>
           <div class="chart-box" style="height:310px;"><canvas id="salaryAllocationChart"></canvas></div>
@@ -926,7 +1057,7 @@
             </div>
             <button type="button" id="saveBudgetsBtn" class="btn btn-primary btn-sm">Lưu hạn mức</button>
           </div>
-          <div class="budget-item flex-between" style="background:#f8fafc;">
+          <div class="budget-item flex-between surface-box">
             <div>
               <strong style="font-size:14px;">Tổng hạn mức chi tiêu tháng</strong>
               <div class="card-sub">Áp dụng cho tổng toàn bộ danh mục trong tháng</div>
@@ -945,7 +1076,7 @@
               <div class="card-title">📧 Báo cáo tuần qua Email</div>
               <div class="card-sub">Tự động gửi Chủ Nhật lúc 20:00</div>
             </div>
-            <div id="weeklyReportPreview" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;" class="stack"></div>
+            <div id="weeklyReportPreview" class="surface-box stack" style="font-size:13px;gap:8px;"></div>
           </div>
           <button type="button" id="triggerWeeklyEmailBtn" class="btn btn-dark" style="width:100%;">Gửi báo cáo tuần ngay</button>
         </div>
@@ -975,10 +1106,10 @@
 
       <div class="card stack" style="gap:10px;">
         <div class="card-title">Mẹo dùng mượt trên Android & Tablet</div>
-        <ol style="padding-left:18px;font-size:13px;color:#475569;display:flex;flex-direction:column;gap:8px;">
+        <ol style="padding-left:18px;font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px;">
+          <li><strong>Chế độ Sáng / Tối (Dark Mode):</strong> Bấm nút <strong>🌙 / ☀️</strong> trên góc phải thanh tiêu đề để chuyển giao diện; hệ thống tự lưu lựa chọn cho lần mở sau.</li>
           <li><strong>Cài ra màn hình chính Android/Tablet:</strong> Mở link Web App trên Chrome → bấm menu <strong>⋮</strong> → chọn <strong>Thêm vào màn hình chính</strong> để mở tràn viền như ứng dụng gốc.</li>
           <li><strong>Điều hướng nhanh trên Android:</strong> Thanh menu tự động chuyển xuống đáy màn hình để thao tác bằng 1 tay.</li>
-          <li><strong>Thu nhập & Thu dự kiến:</strong> Chỉnh trực tiếp mức Lương dự kiến và tỷ lệ % phân bổ ngay trên điện thoại/máy tính bảng, đồng bộ thẳng về Google Sheet.</li>
         </ol>
       </div>
     </section>
@@ -987,6 +1118,47 @@
   <div id="toastContainer" class="toast-wrap"></div>
 
   <script>
+    const THEME_STORAGE_KEY = 'chitieu_ai_theme_v1';
+
+    function isDarkMode() {
+      return document.documentElement.getAttribute('data-theme') === 'dark';
+    }
+
+    function getChartColors() {
+      const dark = isDarkMode();
+      return {
+        text: dark ? '#cbd5e1' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+        mutedBar: dark ? '#475569' : '#cbd5e1',
+        emptyDonut: dark ? '#1e293b' : '#e2e8f0'
+      };
+    }
+
+    function applyTheme(theme, persist = false) {
+      const t = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      const iconEl = document.getElementById('themeIcon');
+      const labelEl = document.getElementById('themeLabel');
+      const metaEl = document.getElementById('metaThemeColor');
+      if (iconEl) iconEl.textContent = t === 'dark' ? '☀️' : '🌙';
+      if (labelEl) labelEl.textContent = t === 'dark' ? 'Sáng' : 'Tối';
+      if (metaEl) metaEl.setAttribute('content', t === 'dark' ? '#0b1120' : '#0f766e');
+      if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, t); } catch (e) {}
+      }
+    }
+
+    function initTheme() {
+      let saved = '';
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY) || ''; } catch (e) {}
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved, false);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light', false);
+      }
+    }
+
     const EXPENSE_CATEGORIES = [
       'Ăn uống, Skincare, Dịch vụ cá nhân, Giải trí',
       'Di chuyển',
@@ -1022,7 +1194,7 @@
       { id: 'CALSK-20261201-01', date: '2026-12-06', name: 'A2 (400)', type: 'Thu dự kiến', category: 'Đi hát', amount: 400000, status: 'Sắp diễn ra', note: 'Google Calendar • 21:00' }
     ];
 
-    const STORAGE_KEY = 'chitieu_ai_gas_v6';
+    const STORAGE_KEY = 'chitieu_ai_gas_v7';
 
     function formatDateISO(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1487,7 +1659,7 @@
       document.getElementById('kpiBudgetPct').textContent = pct + '%';
       const bar = document.getElementById('kpiBudgetBar');
       bar.style.width = Math.min(pct, 100) + '%';
-      bar.style.background = pct > 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#0f766e';
+      bar.style.background = pct > 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : 'var(--primary)';
 
       renderExpectedCharts({ expSing, expTeach, customSalary, singInc, teachInc, salaryInc });
       renderCharts(curM, catMap);
@@ -1525,6 +1697,7 @@
 
     function renderExpectedCharts({ expSing, expTeach, customSalary, singInc, teachInc, salaryInc }) {
       if (typeof Chart === 'undefined') return;
+      const cc = getChartColors();
       if (expectedIncomeChart) expectedIncomeChart.destroy();
       expectedIncomeChart = new Chart(document.getElementById('expectedIncomeChart'), {
         type: 'bar',
@@ -1537,7 +1710,11 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, ticks: { callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' } } }
+          plugins: { legend: { labels: { color: cc.text } } },
+          scales: {
+            x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+            y: { beginAtZero: true, ticks: { color: cc.text, callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' }, grid: { color: cc.grid } }
+          }
         }
       });
 
@@ -1550,16 +1727,17 @@
           labels: hasData ? ['Đi hát', 'Đi dạy', 'Lương (Custom)'] : ['Chưa có dữ liệu'],
           datasets: [{
             data: hasData ? vals : [1],
-            backgroundColor: hasData ? ['#10b981', '#3b82f6', '#6366f1'] : ['#e2e8f0'],
+            backgroundColor: hasData ? ['#10b981', '#3b82f6', '#6366f1'] : [cc.emptyDonut],
             borderWidth: 0
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { color: cc.text } } } }
       });
     }
 
     function renderCharts(curM, catMap) {
       if (typeof Chart === 'undefined') return;
+      const cc = getChartColors();
       const totals = {};
       state.transactions.forEach(t => {
         if (!totals[t.month]) totals[t.month] = { inc: 0, exp: 0 };
@@ -1581,20 +1759,24 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, ticks: { callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' } } }
+          plugins: { legend: { labels: { color: cc.text } } },
+          scales: {
+            x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+            y: { beginAtZero: true, ticks: { color: cc.text, callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' }, grid: { color: cc.grid } }
+          }
         }
       });
 
       const cats = Object.keys(catMap);
-      const colors = ['#0f766e', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6', '#10b981', '#64748b', '#ef4444'];
+      const colors = ['#14b8a6', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6', '#10b981', '#64748b', '#ef4444'];
       if (categoryChart) categoryChart.destroy();
       categoryChart = new Chart(document.getElementById('categoryChart'), {
         type: 'doughnut',
         data: {
           labels: cats.length ? cats.map(c => c.split(',')[0]) : ['Chưa có chi tiêu'],
-          datasets: [{ data: cats.length ? cats.map(c => catMap[c]) : [1], backgroundColor: cats.length ? colors.slice(0, cats.length) : ['#e2e8f0'], borderWidth: 0 }]
+          datasets: [{ data: cats.length ? cats.map(c => catMap[c]) : [1], backgroundColor: cats.length ? colors.slice(0, cats.length) : [cc.emptyDonut], borderWidth: 0 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: cc.text } } } }
       });
 
       const totalSpentMonth = Object.values(catMap).reduce((s, v) => s + Number(v || 0), 0);
@@ -1607,18 +1789,19 @@
       if (!el) return;
       const pct = totalLimit > 0 ? ((totalSpent / totalLimit) * 100) : 0;
       const diff = totalLimit - totalSpent;
-      const statusColor = pct > 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#059669';
+      const statusCls = pct > 100 ? 'text-red' : pct >= 80 ? 'text-amber' : 'text-green';
+      const statusColor = pct > 100 ? 'var(--red)' : pct >= 80 ? 'var(--amber)' : 'var(--green)';
       el.innerHTML = `
-        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+        <div class="surface-box">
           <div class="kpi-label">Hạn Mức Chi Tiêu Tháng</div>
           <div style="font-size:18px;font-weight:800;margin-top:3px;">${formatVND(totalLimit)}</div>
         </div>
-        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+        <div class="surface-box">
           <div class="kpi-label">Chi Tiêu Thực Tế</div>
           <div style="font-size:18px;font-weight:800;margin-top:3px;color:${statusColor};">${formatVND(totalSpent)}</div>
           <div class="kpi-sub">${diff >= 0 ? 'Còn dư: ' + formatVND(diff) : 'Vượt: +' + formatVND(Math.abs(diff))}</div>
         </div>
-        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px 14px;">
+        <div class="surface-box">
           <div class="kpi-label">% Sử Dụng Hạn Mức</div>
           <div style="font-size:18px;font-weight:800;margin-top:3px;color:${statusColor};">${pct.toFixed(1)}%</div>
         </div>
@@ -1629,6 +1812,7 @@
       if (typeof Chart === 'undefined') return null;
       const canvas = document.getElementById(canvasId);
       if (!canvas) return prevInstance;
+      const cc = getChartColors();
       const labels = budgetsList.map(b => b.category.split(',')[0]);
       const limits = budgetsList.map(b => Number(b.limit || 0));
       const actuals = budgetsList.map(b => Number(spentMap[b.category] || 0));
@@ -1640,16 +1824,18 @@
         data: {
           labels,
           datasets: [
-            { type: 'bar', label: 'Hạn mức tự đặt', data: limits, yAxisID: 'yVnd', backgroundColor: '#cbd5e1', borderRadius: 6, maxBarThickness: 26 },
+            { type: 'bar', label: 'Hạn mức tự đặt', data: limits, yAxisID: 'yVnd', backgroundColor: cc.mutedBar, borderRadius: 6, maxBarThickness: 26 },
             { type: 'bar', label: 'Chi tiêu thực tế', data: actuals, yAxisID: 'yVnd', backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 26 },
-            { type: 'line', label: '% Chi tiêu', data: percents, yAxisID: 'yPct', borderColor: '#6366f1', backgroundColor: '#6366f1', borderWidth: 2.5, tension: 0.25 }
+            { type: 'line', label: '% Chi tiêu', data: percents, yAxisID: 'yPct', borderColor: '#818cf8', backgroundColor: '#818cf8', borderWidth: 2.5, tension: 0.25 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: cc.text } } },
           scales: {
-            yVnd: { type: 'linear', position: 'left', beginAtZero: true, ticks: { callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' } },
-            yPct: { type: 'linear', position: 'right', beginAtZero: true, suggestedMax: 120, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } }
+            x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+            yVnd: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: cc.text, callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' }, grid: { color: cc.grid } },
+            yPct: { type: 'linear', position: 'right', beginAtZero: true, suggestedMax: 120, grid: { drawOnChartArea: false }, ticks: { color: '#818cf8', callback: v => v + '%' } }
           }
         }
       });
@@ -1707,9 +1893,10 @@
 
       const pctBadge = document.getElementById('lpPctSumBadge');
       pctBadge.textContent = `Tổng tỷ lệ phân bổ: ${sumPct.toFixed(1)}%`;
-      pctBadge.style.color = Math.abs(sumPct - 100) < 0.01 ? '#059669' : '#dc2626';
+      pctBadge.style.color = Math.abs(sumPct - 100) < 0.01 ? 'var(--green)' : 'var(--red)';
 
       if (typeof Chart !== 'undefined') {
+        const cc = getChartColors();
         if (salaryAllocationChart) salaryAllocationChart.destroy();
         salaryAllocationChart = new Chart(document.getElementById('salaryAllocationChart'), {
           type: 'bar',
@@ -1717,13 +1904,17 @@
             labels: state.budgets.map(b => b.category.split(',')[0]),
             datasets: [
               { label: 'Hạn mức theo % Lương', data: pctLimits, backgroundColor: '#6366f1', borderRadius: 5, maxBarThickness: 22 },
-              { label: 'Hạn mức tự đặt', data: selfLimits, backgroundColor: '#94a3b8', borderRadius: 5, maxBarThickness: 22 },
+              { label: 'Hạn mức tự đặt', data: selfLimits, backgroundColor: cc.mutedBar, borderRadius: 5, maxBarThickness: 22 },
               { label: 'Đã chi thực tế', data: actuals, backgroundColor: '#10b981', borderRadius: 5, maxBarThickness: 22 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' } } }
+            plugins: { legend: { labels: { color: cc.text } } },
+            scales: {
+              x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+              y: { beginAtZero: true, ticks: { color: cc.text, callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : (v / 1e3) + 'k' }, grid: { color: cc.grid } }
+            }
           }
         });
       }
@@ -1826,7 +2017,7 @@
         const s = spentMap[b.category] || 0;
         const pct = b.limit > 0 ? Math.round((s / b.limit) * 100) : 0;
         const pCls = pct > 100 ? 'pill-red' : pct >= 80 ? 'pill-amber' : 'pill-green';
-        const color = pct > 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#0f766e';
+        const color = pct > 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : 'var(--primary)';
         return `
           <div class="budget-item">
             <div class="flex-between">
@@ -1884,10 +2075,20 @@
       btn.addEventListener('click', () => isListening ? recognition.stop() : recognition.start());
     }
 
+    initTheme();
+
     document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
       loadState();
       updateCategoryDropdown();
       setupVoice();
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const next = isDarkMode() ? 'light' : 'dark';
+        applyTheme(next, true);
+        renderAll();
+        showToast(next === 'dark' ? '🌙 Đã bật giao diện Tối (Dark Mode)' : '☀️ Đã bật giao diện Sáng (Light Mode)', 'info');
+      });
 
       const now = new Date();
       const todayIso = formatDateISO(now);
