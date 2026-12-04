@@ -580,35 +580,35 @@
  .grid-4 { grid-template-columns: 1fr; }
  }
  
-    /* MODAL ĐIỀU CHỈNH THỰC NHẬN */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 90;
-      background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
-    }
-    .modal-card {
-      width: 100%; max-width: 460px;
-      background: var(--card); color: var(--text);
-      border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .modal-close {
-      border: none; background: var(--surface-3); color: var(--text);
-      width: 34px; height: 34px; border-radius: 9px; font-size: 18px;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-    }
-    .tx-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-    .btn-warn-soft {
-      background: var(--amber-bg); color: var(--amber-text);
-      border: 1px solid var(--amber-border);
-    }
-    .btn-warn-soft:hover { filter: brightness(0.96); }
+/* MODAL ĐIỀU CHỈNH THỰC NHẬN */
+ .modal-backdrop {
+ position: fixed; inset: 0; z-index: 90;
+ background: rgba(15, 23, 42, 0.6);
+ backdrop-filter: blur(4px);
+ display: flex; align-items: center; justify-content: center;
+ padding: 16px;
+ }
+ .modal-card {
+ width: 100%; max-width: 460px;
+ background: var(--card); color: var(--text);
+ border: 1px solid var(--border); border-radius: 16px;
+ padding: 20px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+ display: flex; flex-direction: column; gap: 14px;
+ }
+ .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+ .modal-close {
+ border: none; background: var(--surface-3); color: var(--text);
+ width: 34px; height: 34px; border-radius: 9px; font-size: 18px;
+ cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+ }
+ .tx-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+ .btn-warn-soft {
+ background: var(--amber-bg); color: var(--amber-text);
+ border: 1px solid var(--amber-border);
+ }
+ .btn-warn-soft:hover { filter: brightness(0.96); }
 
-  </style>
+ </style>
 </head>
 
 <body>
@@ -1145,44 +1145,44 @@
  </main>
 
  
-  <!-- MODAL ĐIỀU CHỈNH SỐ TIỀN THỰC NHẬN (HỖ TRỢ SHOW HỦY / CHƯA NHẬN TIỀN) -->
-  <div id="editTxModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div>
-          <div class="card-title" style="margin:0;">✏️ Điều chỉnh số tiền thực nhận</div>
-          <div class="card-sub" id="editTxMeta">Mã giao dịch</div>
-        </div>
-        <button type="button" id="closeEditTxModalBtn" class="modal-close" aria-label="Đóng">×</button>
-      </div>
+<!-- MODAL ĐIỀU CHỈNH SỐ TIỀN THỰC NHẬN (HỖ TRỢ SHOW HỦY / CHƯA NHẬN TIỀN) -->
+ <div id="editTxModal" class="modal-backdrop hidden">
+ <div class="modal-card">
+ <div class="modal-head">
+ <div>
+ <div class="card-title" style="margin:0;">✏️ Điều chỉnh số tiền thực nhận</div>
+ <div class="card-sub" id="editTxMeta">Mã giao dịch</div>
+ </div>
+ <button type="button" id="closeEditTxModalBtn" class="modal-close" aria-label="Đóng">×</button>
+ </div>
 
-      <input type="hidden" id="editTxId" />
-      <input type="hidden" id="editTxCancelledFlag" value="0" />
+ <input type="hidden" id="editTxId" />
+ <input type="hidden" id="editTxCancelledFlag" value="0" />
 
-      <div class="field">
-        <label>Số tiền thực nhận (VNĐ) — nhập 0 nếu show hủy / không nhận được tiền</label>
-        <input type="number" id="editTxAmount" class="input text-right" min="0" step="10000" style="font-weight:800;font-size:17px;" />
-      </div>
+ <div class="field">
+ <label>Số tiền thực nhận (VNĐ) — nhập 0 nếu show hủy / không nhận được tiền</label>
+ <input type="number" id="editTxAmount" class="input text-right" min="0" step="10000" style="font-weight:800;font-size:17px;" />
+ </div>
 
-      <div class="flex-row">
-        <button type="button" id="markShowCancelledBtn" class="btn btn-warn-soft btn-sm" style="width:100%;">
-          🚫 Show hủy / Không nhận tiền (Đặt thực nhận = 0 ₫)
-        </button>
-      </div>
+ <div class="flex-row">
+ <button type="button" id="markShowCancelledBtn" class="btn btn-warn-soft btn-sm" style="width:100%;">
+ 🚫 Show hủy / Không nhận tiền (Đặt thực nhận = 0 ₫)
+ </button>
+ </div>
 
-      <div class="field">
-        <label>Ghi chú / Lý do điều chỉnh</label>
-        <input type="text" id="editTxNote" class="input" placeholder="VD: Show hủy do mưa, hoặc khách thanh toán thực tế..." />
-      </div>
+ <div class="field">
+ <label>Ghi chú / Lý do điều chỉnh</label>
+ <input type="text" id="editTxNote" class="input" placeholder="VD: Show hủy do mưa, hoặc khách thanh toán thực tế..." />
+ </div>
 
-      <div class="flex-between" style="margin-top:4px;">
-        <button type="button" id="cancelEditTxBtn" class="btn btn-outline btn-sm">Hủy bỏ</button>
-        <button type="button" id="saveEditTxBtn" class="btn btn-primary btn-sm">💾 Lưu điều chỉnh</button>
-      </div>
-    </div>
-  </div>
+ <div class="flex-between" style="margin-top:4px;">
+ <button type="button" id="cancelEditTxBtn" class="btn btn-outline btn-sm">Hủy bỏ</button>
+ <button type="button" id="saveEditTxBtn" class="btn btn-primary btn-sm">💾 Lưu điều chỉnh</button>
+ </div>
+ </div>
+ </div>
 
-  <div id="toastContainer" class="toast-wrap"></div>
+ <div id="toastContainer" class="toast-wrap"></div>
 
  <script>
  const THEME_STORAGE_KEY = 'chitieu_ai_theme_v1';
@@ -1513,7 +1513,7 @@
  const act = payload.action;
  if (act === 'add_transaction') return await runGas('apiAddTransaction', payload);
  if (act === 'update_transaction') return await runGas('apiUpdateTransaction', payload);
-          if (act === 'delete_transaction') return await runGas('apiDeleteTransaction', payload.id);
+ if (act === 'delete_transaction') return await runGas('apiDeleteTransaction', payload.id);
  if (act === 'add_event') return await runGas('apiAddEvent', payload);
  if (act === 'complete_event') return await runGas('apiCompleteEvent', payload.id);
  if (act === 'delete_event') return await runGas('apiDeleteEvent', payload.id);
@@ -1536,71 +1536,71 @@
  }
 
  function getMonthDateRange(monthKey) {
-      const parts = String(monthKey || '').split('-').map(Number);
-      if (parts.length !== 2 || !parts[0] || !parts[1]) {
-        const now = new Date();
-        return {
-          from: formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)),
-          to: formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-        };
-      }
-      return {
-        from: formatDateISO(new Date(parts[0], parts[1] - 1, 1)),
-        to: formatDateISO(new Date(parts[0], parts[1], 0))
-      };
-    }
+ const parts = String(monthKey || '').split('-').map(Number);
+ if (parts.length !== 2 || !parts[0] || !parts[1]) {
+ const now = new Date();
+ return {
+ from: formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)),
+ to: formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+ };
+ }
+ return {
+ from: formatDateISO(new Date(parts[0], parts[1] - 1, 1)),
+ to: formatDateISO(new Date(parts[0], parts[1], 0))
+ };
+ }
 
-    function syncMonthInputsFromSelected() {
-      const r = getMonthDateRange(state.selectedMonth);
-      const fEl = document.getElementById('calSyncFrom');
-      const tEl = document.getElementById('calSyncTo');
-      if (fEl) fEl.value = r.from;
-      if (tEl) tEl.value = r.to;
-    }
+ function syncMonthInputsFromSelected() {
+ const r = getMonthDateRange(state.selectedMonth);
+ const fEl = document.getElementById('calSyncFrom');
+ const tEl = document.getElementById('calSyncTo');
+ if (fEl) fEl.value = r.from;
+ if (tEl) tEl.value = r.to;
+ }
 
-    async function runCalendarSync(fromDashboard = false) {
-      if (!hasGasBridge() && !state.apiUrl) {
-        showToast('Hãy mở từ link Apps Script Web App để đồng bộ Google Calendar.', 'warn');
-        if (!fromDashboard) switchTab('settings');
-        return;
-      }
-      const btns = [document.getElementById('dashSyncCalendarBtn'), document.getElementById('runCalSyncBtn')].filter(Boolean);
-      btns.forEach(b => { b.disabled = true; b.dataset.orig = b.textContent; b.textContent = '⏳ Đang đồng bộ tháng...'; });
-      try {
-        const range = getMonthDateRange(state.selectedMonth);
-        const fromDate = fromDashboard ? range.from : (document.getElementById('calSyncFrom')?.value || range.from);
-        const toDate = fromDashboard ? range.to : (document.getElementById('calSyncTo')?.value || range.to);
-        const forceIncludeToday = Boolean(document.getElementById('calSyncForceToday')?.checked);
-        const res = await postToApi({
-          action: 'sync_calendar',
-          month: state.selectedMonth,
-          fromDate,
-          toDate,
-          forceIncludeToday
-        });
-        if (res && res.status === 'ok' && res.sync && res.sync.ok) {
-          if (res.data) applyServerDashboardData(res.data);
-          const s = res.sync;
-          const box = document.getElementById('calSyncResultBox');
-          if (box) {
-            box.classList.remove('hidden');
-            box.innerHTML = `
-              <div style="font-weight:700;color:var(--primary);margin-bottom:4px;">✅ Đã đồng bộ lịch Đi hát tháng ${state.selectedMonth} (${s.rangeFrom} → ${s.rangeTo})</div>
-              <div>• Tổng Kế hoạch Đi hát tháng (giữ nguyên để báo cáo): <strong>${s.plannedSingMonthCount || 0} buổi (${formatVND(s.plannedSingMonthAmount || 0)})</strong></div>
-              <div>• Đã tự động chuyển sang Thực tế thu (GiaoDich): <strong>${s.addedSingCount || 0} buổi mới (+${formatVND(s.addedSingAmount || 0)})</strong></div>
-              <div>• Show sắp diễn ra còn lại: <strong>${s.upcomingSingCount || 0} buổi (+${formatVND(s.upcomingSingAmount || 0)})</strong></div>
-            `;
-          }
-          showToast(`✅ Đã đồng bộ tháng ${state.selectedMonth}: Kế hoạch ${s.plannedSingMonthCount || 0} buổi, thêm ${s.addedCount || 0} buổi thực thu.`, 'ok');
-        } else {
-          showToast('Lỗi đồng bộ Lịch: ' + (res?.sync?.error || res?.message || 'Kiểm tra quyền Calendar'), 'err');
-        }
-      } finally {
-        btns.forEach(b => { b.disabled = false; if (b.dataset.orig) b.textContent = b.dataset.orig; });
-      }
-    }
+ async function runCalendarSync(fromDashboard = false) {
+ if (!hasGasBridge() && !state.apiUrl) {
+ showToast('Hãy mở từ link Apps Script Web App để đồng bộ Google Calendar.', 'warn');
+ if (!fromDashboard) switchTab('settings');
+ return;
+ }
+ const btns = [document.getElementById('dashSyncCalendarBtn'), document.getElementById('runCalSyncBtn')].filter(Boolean);
+ btns.forEach(b => { b.disabled = true; b.dataset.orig = b.textContent; b.textContent = '⏳ Đang đồng bộ tháng...'; });
+ try {
+ const range = getMonthDateRange(state.selectedMonth);
+ const fromDate = fromDashboard ? range.from : (document.getElementById('calSyncFrom')?.value || range.from);
+ const toDate = fromDashboard ? range.to : (document.getElementById('calSyncTo')?.value || range.to);
+ const forceIncludeToday = Boolean(document.getElementById('calSyncForceToday')?.checked);
+ const res = await postToApi({
+ action: 'sync_calendar',
+ month: state.selectedMonth,
+ fromDate,
+ toDate,
+ forceIncludeToday
+ });
+ if (res && res.status === 'ok' && res.sync && res.sync.ok) {
+ if (res.data) applyServerDashboardData(res.data);
+ const s = res.sync;
+ const box = document.getElementById('calSyncResultBox');
+ if (box) {
+ box.classList.remove('hidden');
+ box.innerHTML = `
+ <div style="font-weight:700;color:var(--primary);margin-bottom:4px;">✅ Đã đồng bộ lịch Đi hát tháng ${state.selectedMonth} (${s.rangeFrom} → ${s.rangeTo})</div>
+ <div>• Tổng Kế hoạch Đi hát tháng (giữ nguyên để báo cáo): <strong>${s.plannedSingMonthCount || 0} buổi (${formatVND(s.plannedSingMonthAmount || 0)})</strong></div>
+ <div>• Đã tự động chuyển sang Thực tế thu (GiaoDich): <strong>${s.addedSingCount || 0} buổi mới (+${formatVND(s.addedSingAmount || 0)})</strong></div>
+ <div>• Show sắp diễn ra còn lại: <strong>${s.upcomingSingCount || 0} buổi (+${formatVND(s.upcomingSingAmount || 0)})</strong></div>
+ `;
+ }
+ showToast(`✅ Đã đồng bộ tháng ${state.selectedMonth}: Kế hoạch ${s.plannedSingMonthCount || 0} buổi, thêm ${s.addedCount || 0} buổi thực thu.`, 'ok');
+ } else {
+ showToast('Lỗi đồng bộ Lịch: ' + (res?.sync?.error || res?.message || 'Kiểm tra quyền Calendar'), 'err');
+ }
+ } finally {
+ btns.forEach(b => { b.disabled = false; if (b.dataset.orig) b.textContent = b.dataset.orig; });
+ }
+ }
 
-    function updateSyncBadge() {
+ function updateSyncBadge() {
  const el = document.getElementById('syncStatusBadge');
  const timeSuffix = lastSyncedClock ? ` • ${lastSyncedClock}` : '';
  if (hasGasBridge()) {
@@ -1651,53 +1651,53 @@
  }
 
  function openEditTxModal(id) {
-      const tx = state.transactions.find(t => String(t.id) === String(id));
-      if (!tx) return;
-      document.getElementById('editTxId').value = tx.id;
-      document.getElementById('editTxCancelledFlag').value = '0';
-      document.getElementById('editTxMeta').textContent = `${tx.date} • ${tx.type}: ${tx.category} (${tx.id})`;
-      document.getElementById('editTxAmount').value = Number(tx.amount || 0);
-      document.getElementById('editTxNote').value = tx.note || '';
-      document.getElementById('editTxModal').classList.remove('hidden');
-      document.getElementById('editTxAmount').focus();
-    }
+ const tx = state.transactions.find(t => String(t.id) === String(id));
+ if (!tx) return;
+ document.getElementById('editTxId').value = tx.id;
+ document.getElementById('editTxCancelledFlag').value = '0';
+ document.getElementById('editTxMeta').textContent = `${tx.date} • ${tx.type}: ${tx.category} (${tx.id})`;
+ document.getElementById('editTxAmount').value = Number(tx.amount || 0);
+ document.getElementById('editTxNote').value = tx.note || '';
+ document.getElementById('editTxModal').classList.remove('hidden');
+ document.getElementById('editTxAmount').focus();
+ }
 
-    function closeEditTxModal() {
-      document.getElementById('editTxModal').classList.add('hidden');
-    }
+ function closeEditTxModal() {
+ document.getElementById('editTxModal').classList.add('hidden');
+ }
 
-    async function saveEditedTransaction() {
-      const id = document.getElementById('editTxId').value;
-      const amount = Math.max(0, Number(document.getElementById('editTxAmount').value) || 0);
-      const note = document.getElementById('editTxNote').value.trim();
-      const isCancelled = document.getElementById('editTxCancelledFlag').value === '1' || amount === 0;
+ async function saveEditedTransaction() {
+ const id = document.getElementById('editTxId').value;
+ const amount = Math.max(0, Number(document.getElementById('editTxAmount').value) || 0);
+ const note = document.getElementById('editTxNote').value.trim();
+ const isCancelled = document.getElementById('editTxCancelledFlag').value === '1' || amount === 0;
 
-      const tx = state.transactions.find(t => String(t.id) === String(id));
-      if (!tx) return closeEditTxModal();
+ const tx = state.transactions.find(t => String(t.id) === String(id));
+ if (!tx) return closeEditTxModal();
 
-      tx.amount = amount;
-      tx.note = isCancelled && !note.includes('Hủy show') && !note.includes('Không nhận tiền')
-        ? (note ? note + ' • [Hủy show / Không nhận tiền]' : '[Hủy show / Không nhận tiền]')
-        : note;
+ tx.amount = amount;
+ tx.note = isCancelled && !note.includes('Hủy show') && !note.includes('Không nhận tiền')
+ ? (note ? note + ' • [Hủy show / Không nhận tiền]' : '[Hủy show / Không nhận tiền]')
+ : note;
 
-      saveState();
-      closeEditTxModal();
-      renderAll();
-      showToast(`✅ Đã điều chỉnh thực nhận: ${formatVND(tx.amount)}`, 'ok');
+ saveState();
+ closeEditTxModal();
+ renderAll();
+ showToast(`✅ Đã điều chỉnh thực nhận: ${formatVND(tx.amount)}`, 'ok');
 
-      if (hasGasBridge() || state.apiUrl) {
-        const res = await postToApi({
-          action: 'update_transaction',
-          id: tx.id,
-          amount: tx.amount,
-          note: tx.note,
-          isCancelled: isCancelled
-        });
-        if (res && res.data) applyServerDashboardData(res.data);
-      }
-    }
+ if (hasGasBridge() || state.apiUrl) {
+ const res = await postToApi({
+ action: 'update_transaction',
+ id: tx.id,
+ amount: tx.amount,
+ note: tx.note,
+ isCancelled: isCancelled
+ });
+ if (res && res.data) applyServerDashboardData(res.data);
+ }
+ }
 
-    async function addEvent(ev) {
+ async function addEvent(ev) {
  const category = ev.category || inferEventCategory(ev);
  const id = 'SK-' + ev.date.replace(/-/g, '') + '-' + String(Date.now()).slice(-3);
  const newEv = {
@@ -1773,27 +1773,27 @@
  });
 
  // Giữ nguyên số Kế hoạch cho cả tháng đang chọn (bao gồm cả buổi đã diễn & buổi sắp diễn ra, trừ Đã hủy)
-      const monthEvents = state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy');
-      const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
+ const monthEvents = state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy');
+ const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
 
-      let expSing = 0, expSingTotalCnt = 0, expSingDoneCnt = 0, expSingRemainCnt = 0;
-      let expTeach = 0, expTeachCnt = 0;
-      monthEvents.forEach(ev => {
-        const c = inferEventCategory(ev);
-        if (String(ev.type || '').includes('Thu')) {
-          if (c === 'Đi hát') {
-            expSing += Number(ev.amount || 0);
-            expSingTotalCnt++;
-            if (ev.status === 'Đã hoàn thành') expSingDoneCnt++;
-            else expSingRemainCnt++;
-          } else if (c === 'Đi dạy') {
-            expTeach += Number(ev.amount || 0);
-            if (Number(ev.amount || 0) > 0) expTeachCnt++;
-          }
-        }
-      });
+ let expSing = 0, expSingTotalCnt = 0, expSingDoneCnt = 0, expSingRemainCnt = 0;
+ let expTeach = 0, expTeachCnt = 0;
+ monthEvents.forEach(ev => {
+ const c = inferEventCategory(ev);
+ if (String(ev.type || '').includes('Thu')) {
+ if (c === 'Đi hát') {
+ expSing += Number(ev.amount || 0);
+ expSingTotalCnt++;
+ if (ev.status === 'Đã hoàn thành') expSingDoneCnt++;
+ else expSingRemainCnt++;
+ } else if (c === 'Đi dạy') {
+ expTeach += Number(ev.amount || 0);
+ if (Number(ev.amount || 0) > 0) expTeachCnt++;
+ }
+ }
+ });
 
-      const customSalary = Number(state.customExpectedSalary || 0);
+ const customSalary = Number(state.customExpectedSalary || 0);
  const totalExpected = expSing + expTeach + customSalary;
 
  document.getElementById('customExpectedSalaryInput').value = customSalary;
@@ -1833,9 +1833,9 @@
  <div class="card-sub">${t.date} • ${t.note || 'Không có ghi chú'}</div>
  </div>
  <div class="tx-actions">
-              <strong class="${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</strong>
-              <button type="button" class="btn btn-outline btn-sm edit-tx-btn" data-edit-id="${t.id}" title="Điều chỉnh số tiền thực nhận">✏️ Sửa</button>
-            </div>
+ <strong class="${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</strong>
+ <button type="button" class="btn btn-outline btn-sm edit-tx-btn" data-edit-id="${t.id}" title="Điều chỉnh số tiền thực nhận">✏️ Sửa</button>
+ </div>
  </div>
  `).join('')
  : '<div class="card-sub" style="padding:16px 0;text-align:center;">Chưa có giao dịch trong tháng này.</div>';
@@ -2101,11 +2101,11 @@
  <td style="color:var(--muted);font-size:12px;">${t.source}</td>
  <td class="text-right ${t.type === 'Thu nhập' ? 'text-green' : 'text-red'}" style="font-weight:700;white-space:nowrap;">${t.type === 'Thu nhập' ? '+' : '-'}${formatVND(t.amount)}</td>
  <td class="text-center">
-              <div class="tx-actions" style="justify-content:center;">
-                <button type="button" class="btn btn-outline btn-sm edit-tx-btn" data-edit-id="${t.id}" title="Điều chỉnh số tiền thực nhận / Hủy show">✏️ Điều chỉnh</button>
-                <button type="button" class="btn btn-outline btn-sm del-tx-btn" data-del-id="${t.id}">Xóa</button>
-              </div>
-            </td>
+ <div class="tx-actions" style="justify-content:center;">
+ <button type="button" class="btn btn-outline btn-sm edit-tx-btn" data-edit-id="${t.id}" title="Điều chỉnh số tiền thực nhận / Hủy show">✏️ Điều chỉnh</button>
+ <button type="button" class="btn btn-outline btn-sm del-tx-btn" data-del-id="${t.id}">Xóa</button>
+ </div>
+ </td>
  </tr>
  `).join('')
  : '<tr><td colspan="6" class="text-center" style="padding:20px;color:var(--muted);">Không có giao dịch phù hợp.</td></tr>';
@@ -2117,7 +2117,7 @@
  let pSing = 0, pSingCnt = 0, pTeach = 0, pTeachCnt = 0;
 
  const curM = state.selectedMonth;
-      state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy').forEach(e => {
+ state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy').forEach(e => {
  const amt = Number(e.amount || 0);
  const cat = inferEventCategory(e);
  if (String(e.type || '').includes('Thu')) {
@@ -2268,63 +2268,7 @@
 
  syncMonthInputsFromSelected();
 
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
- window.scrollTo({ top: 0, behavior: 'smooth' });
- renderAll();
- }
-
- function updateCategoryDropdown() {
- const list = document.getElementById('txType').value === 'Thu nhập' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
- document.getElementById('txCategory').innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
- }
-
- function setupVoice() {
- const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
- const btn = document.getElementById('micBtn');
- if (!SR) {
- btn.addEventListener('click', () => showToast('Trình duyệt không hỗ trợ micro trực tiếp. Hãy gõ lệnh hoặc dùng @chitieu.', 'info'));
- return;
- }
- recognition = new SR();
- recognition.lang = 'vi-VN';
- recognition.interimResults = true;
- recognition.onstart = () => { isListening = true; btn.classList.add('listening'); };
- recognition.onend = () => { isListening = false; btn.classList.remove('listening'); };
- recognition.onerror = () => { isListening = false; btn.classList.remove('listening'); showToast('Không thu được micro.', 'warn'); };
- recognition.onresult = e => {
- document.getElementById('voiceCommandInput').value = Array.from(e.results).map(r => r[0].transcript).join('');
- };
- btn.addEventListener('click', () => isListening ? recognition.stop() : recognition.start());
- }
-
- initTheme();
-
- document.addEventListener('DOMContentLoaded', () => {
- initTheme();
- loadState();
- updateCategoryDropdown();
- setupVoice();
-
- document.getElementById('themeToggleBtn').addEventListener('click', () => {
- const next = isDarkMode() ? 'light' : 'dark';
- applyTheme(next, true);
- renderAll();
- showToast(next === 'dark' ? '🌙 Đã bật giao diện Tối (Dark Mode)' : '☀️ Đã bật giao diện Sáng (Light Mode)', 'info');
- });
-
- const now = new Date();
- const todayIso = formatDateISO(now);
- ensureMonthOption(state.selectedMonth);
- document.getElementById('dashboardMonthSelect').value = state.selectedMonth;
- document.getElementById('txDate').value = todayIso;
- document.getElementById('evDate').value = todayIso;
-
- const monthFirst = new Date(now.getFullYear(), now.getMonth(), 1);
- const syncAhead = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 21);
- document.getElementById('calSyncFrom').value = formatDateISO(monthFirst);
- document.getElementById('calSyncTo').value = formatDateISO(syncAhead);
-
- document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
  document.getElementById('goToAllTxBtn').addEventListener('click', () => switchTab('transactions'));
  document.getElementById('goToEventsBtn').addEventListener('click', () => switchTab('events'));
  document.getElementById('goToSalaryBtn').addEventListener('click', () => switchTab('salary'));
@@ -2450,33 +2394,33 @@
 
  ['filterMonth', 'filterType', 'filterSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderTxTable));
  document.getElementById('txTableBody').addEventListener('click', e => {
-        const editBtn = e.target.closest('.edit-tx-btn');
-        if (editBtn) return openEditTxModal(editBtn.dataset.editId);
-        const delBtn = e.target.closest('.del-tx-btn');
-        if (delBtn) deleteTransaction(delBtn.dataset.delId);
-      });
+ const editBtn = e.target.closest('.edit-tx-btn');
+ if (editBtn) return openEditTxModal(editBtn.dataset.editId);
+ const delBtn = e.target.closest('.del-tx-btn');
+ if (delBtn) deleteTransaction(delBtn.dataset.delId);
+ });
 
-      document.getElementById('recentTxList').addEventListener('click', e => {
-        const editBtn = e.target.closest('.edit-tx-btn');
-        if (editBtn) openEditTxModal(editBtn.dataset.editId);
-      });
+ document.getElementById('recentTxList').addEventListener('click', e => {
+ const editBtn = e.target.closest('.edit-tx-btn');
+ if (editBtn) openEditTxModal(editBtn.dataset.editId);
+ });
 
-      document.getElementById('closeEditTxModalBtn').addEventListener('click', closeEditTxModal);
-      document.getElementById('cancelEditTxBtn').addEventListener('click', closeEditTxModal);
-      document.getElementById('editTxModal').addEventListener('click', e => {
-        if (e.target.id === 'editTxModal') closeEditTxModal();
-      });
-      document.getElementById('markShowCancelledBtn').addEventListener('click', () => {
-        document.getElementById('editTxAmount').value = 0;
-        document.getElementById('editTxCancelledFlag').value = '1';
-        const noteEl = document.getElementById('editTxNote');
-        if (!noteEl.value.includes('Hủy show')) {
-          noteEl.value = (noteEl.value.trim() ? noteEl.value.trim() + ' • ' : '') + '[Hủy show / Không nhận tiền]';
-        }
-      });
-      document.getElementById('saveEditTxBtn').addEventListener('click', saveEditedTransaction);
+ document.getElementById('closeEditTxModalBtn').addEventListener('click', closeEditTxModal);
+ document.getElementById('cancelEditTxBtn').addEventListener('click', closeEditTxModal);
+ document.getElementById('editTxModal').addEventListener('click', e => {
+ if (e.target.id === 'editTxModal') closeEditTxModal();
+ });
+ document.getElementById('markShowCancelledBtn').addEventListener('click', () => {
+ document.getElementById('editTxAmount').value = 0;
+ document.getElementById('editTxCancelledFlag').value = '1';
+ const noteEl = document.getElementById('editTxNote');
+ if (!noteEl.value.includes('Hủy show')) {
+ noteEl.value = (noteEl.value.trim() ? noteEl.value.trim() + ' • ' : '') + '[Hủy show / Không nhận tiền]';
+ }
+ });
+ document.getElementById('saveEditTxBtn').addEventListener('click', saveEditedTransaction);
 
-      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+ document.getElementById('exportCsvBtn').addEventListener('click', () => {
  const header = ['ID', 'NgayGiaoDich', 'Thang', 'Loai', 'DanhMuc', 'SoTien', 'GhiChu', 'Nguon'];
  const rows = state.transactions.map(t => [t.id, t.date, t.month, t.type, t.category, t.amount, `"${(t.note || '').replace(/"/g, '""')}"`, t.source].join(','));
  const a = document.createElement('a');
