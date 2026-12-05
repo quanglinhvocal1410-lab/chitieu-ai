@@ -287,7 +287,10 @@ const TRIEU = n => (Number(n||0)/1e6).toFixed(1).replace('.',',') + ' tr';
 const PCT = n => (Math.round(Number(n||0)*10)/10).toFixed(1).replace('.',',') + '%';
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const DATA = {
+const DEMO = {
+  today: '2026-12-05',
+  serverMonth: '2026-12',
+  months: ['2026-12','2026-11','2026-10'],
   totalLimit: 15300000,
   plannedSalary: 17600000,
   budgets:[
@@ -330,7 +333,52 @@ const DATA = {
   ]
 };
 
-let view = { month:'2026-12', state:'ok' };
+/* ====== NGUỒN DỮ LIỆU: Google Sheet qua Apps Script, hoặc dữ liệu mẫu ====== */
+let DATA = DEMO;
+let view = { month: DEMO.serverMonth, state:'ok', live:false };
+
+function hasGas(){
+  return typeof google !== 'undefined' && google.script && google.script.run;
+}
+function runGas(fn, ...args){
+  return new Promise((resolve,reject)=>{
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+function applyServerData(d){
+  if(!d) return;
+  DATA = {
+    today: d.today || DEMO.today,
+    serverMonth: d.serverMonth || (d.today||'').slice(0,7),
+    months: (d.months && d.months.length) ? d.months : [d.serverMonth],
+    totalLimit: Number(d.totalLimit||0),
+    plannedSalary: Number(d.plannedSalary||0),
+    budgets: d.budgets||[],
+    tx: d.tx||[],
+    events: d.events||[]
+  };
+  view.live = true;
+  if(DATA.months.indexOf(view.month)===-1) view.month = DATA.months[0] || DATA.serverMonth;
+  buildMonthSelect();
+  setSource(true);
+}
+function setSource(live){
+  const pill=document.getElementById('srcPill'), txt=document.getElementById('srcTxt');
+  pill.className = 'chip ' + (live?'live':'demo');
+  txt.textContent = live ? 'Google Sheet' : 'Dữ liệu mẫu';
+}
+async function loadFromServer(fresh){
+  if(!hasGas()){ setSource(false); return false; }
+  try{
+    const res = fresh ? await runGas('apiQuickReload', {}) : await runGas('apiGetDashboardData');
+    if(res && res.status==='ok' && res.data){ applyServerData(res.data); return true; }
+    throw new Error(res && res.message ? res.message : 'Máy chủ trả về dữ liệu rỗng');
+  }catch(err){
+    view.state='error';
+    view.lastError = String(err && err.message ? err.message : err);
+    return false;
+  }
+}
 const ym = d => String(d).slice(0,7);
 const prevMonth = m => { const [y,mm]=m.split('-').map(Number); const d=new Date(y,mm-2,1);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
@@ -511,7 +559,7 @@ function renderRecent(){
 }
 
 function renderUpcoming(){
-  const today='2026-12-04';
+  const today=DATA.today;
   const rows=DATA.events.filter(e=>!e.done && e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
   const box=document.getElementById('upcomingBody');
   if(!rows.length){ box.innerHTML=`<div class="state"><b>Không còn lịch sắp tới</b>
@@ -543,8 +591,14 @@ function skeleton(){
 function errorState(){
   document.getElementById('alertZone').innerHTML=`<div class="banner"><div>
     <h3>Không đọc được Google Sheet</h3>
-    <p>Số liệu bên dưới là lần tải gần nhất, có thể đã cũ. Kiểm tra kết nối rồi thử lại.</p></div>
-    <button class="btn" type="button" onclick="setState('ok')">Thử lại</button></div>`;
+    <p>Số liệu bên dưới là lần tải gần nhất, có thể đã cũ.${view.lastError?' Lỗi: '+esc(view.lastError):''}</p></div>
+    <button class="btn" type="button" id="retryBtn">Thử lại</button></div>`;
+  const rb=document.getElementById('retryBtn');
+  if(rb) rb.addEventListener('click', async ()=>{
+    view.state='loading'; renderAll();
+    const ok=await loadFromServer(true);
+    view.state = ok ? 'ok' : 'error'; renderAll();
+  });
 }
 
 function renderAll(){
@@ -557,14 +611,29 @@ function renderAll(){
 function setState(s){ view.state=s; renderAll(); if(s==='loading') setTimeout(()=>setState('ok'),1400); }
 
 /* ===== KHỞI TẠO ===== */
-(function(){
-  const months=[...new Set(DATA.tx.map(t=>ym(t.date)))].sort().reverse();
+function buildMonthSelect(){
+  const fromTx=[...new Set(DATA.tx.map(t=>ym(t.date)))];
+  const months=[...new Set([...(DATA.months||[]), ...fromTx])].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
   const sel=document.getElementById('monthSel');
   sel.innerHTML=months.map(m=>`<option value="${m}">${labelMonth(m).replace('tháng','Tháng')}</option>`).join('');
+  if(months.indexOf(view.month)===-1) view.month=months[0]||DATA.serverMonth;
   sel.value=view.month;
+}
+
+(function(){
+  const sel=document.getElementById('monthSel');
+  buildMonthSelect();
+  setSource(false);
   sel.addEventListener('change',e=>{view.month=e.target.value;renderAll();});
-  document.getElementById('resetBtn').addEventListener('click',()=>{view.month='2026-12';sel.value=view.month;renderAll();});
-  document.getElementById('reloadBtn').addEventListener('click',()=>setState('loading'));
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    view.month=DATA.serverMonth; buildMonthSelect(); renderAll();
+  });
+  document.getElementById('reloadBtn').addEventListener('click',async ()=>{
+    view.state='loading'; renderAll();
+    const ok=await loadFromServer(true);
+    view.state = ok ? 'ok' : (hasGas() ? 'error' : 'ok');
+    renderAll();
+  });
   document.getElementById('themeBtn').addEventListener('click',()=>{
     const dark=document.documentElement.getAttribute('data-theme')==='dark';
     document.documentElement.setAttribute('data-theme',dark?'light':'dark');
@@ -578,6 +647,15 @@ function setState(s){ view.state=s; renderAll(); if(s==='loading') setTimeout(()
     b.textContent=hid?'Xem dạng bảng':'Ẩn bảng';
   }));
   renderAll();
+
+  /* Nạp dữ liệu thật ngay khi mở từ link Apps Script Web App */
+  if(hasGas()){
+    view.state='loading'; renderAll();
+    loadFromServer(false).then(ok=>{
+      view.state = ok ? 'ok' : 'error';
+      renderAll();
+    });
+  }
 })();
 </script>
 </body>
