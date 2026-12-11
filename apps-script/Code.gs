@@ -1,6 +1,15 @@
 /**
  * ============================================================================
- * QUẢN LÝ CHI TIÊU CÁ NHÂN — GOOGLE APPS SCRIPT BACKEND (Code.gs — v7)
+ * QUẢN LÝ CHI TIÊU CÁ NHÂN — GOOGLE APPS SCRIPT BACKEND (Code.gs — v8)
+ * ============================================================================
+ * v8 (2026-12-11):
+ * - Payload có thêm `legacy` (dữ liệu dạng gốc của Sheet) cho giao diện nhiều
+ *   menu Index.html, và `investments` cho menu Tích luỹ & Đầu tư.
+ * - Tab mới TichLuy_DauTu + API apiAdd/Update/DeleteInvestment.
+ * - "Chốt vào Sổ" lịch dạy/hát ghi 1 giao dịch duy nhất (mã CHOT-<id>), nguồn
+ *   "Chốt sổ dạy nhạc" / "Chốt sổ đi hát" để hiện ngay trong tab Giao dịch.
+ * - Email cảnh báo vượt 100% hạn mức BẬT mặc định (tắt bằng CanhBaoVuotHanMuc=TAT).
+ * - ?page=dashboard mở trang Tổng quan 1 trang (Dashboard.html).
  * ============================================================================
  * Viết lại cho giao diện ChiTiêu AI mới (dashboard Tổng quan dựng lại).
  *
@@ -29,12 +38,17 @@ const SHEET_NAMES = {
   MONTHLY: 'TongHop_Thang',
   CONFIG: 'CauHinh',
   EVENTS: 'KeHoach_SuKien',
-  SALARY: 'Luong_PhanBo'
+  SALARY: 'Luong_PhanBo',
+  INVEST: 'TichLuy_DauTu'
 };
+
+/* Cột tab TichLuy_DauTu (tự tạo khi ghi khoản đầu tiên) */
+const INVEST_HEADERS = ['ID', 'Ngay', 'LoaiTaiSan', 'TrangThai', 'TenTaiSan', 'SoLuong',
+  'DonVi', 'DonGia', 'SoTien', 'GiaTriHienTai', 'GhiChu', 'GhiNhanLuc'];
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const VN_OFFSET_MS = 7 * 3600000;
-const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_V7';
+const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_V8';
 const CACHE_TTL_SEC = 120;
 
 /* Sheet (tên dài, giữ nguyên để không phải sửa dữ liệu cũ) -> giao diện (tên ngắn) */
@@ -237,7 +251,9 @@ function doGet(e) {
   }
 
   try {
-    return HtmlService.createHtmlOutputFromFile('Index')
+    /* ?page=dashboard mở trang Tổng quan 1 trang (Dashboard.html) */
+    const page = String(params.page || '').toLowerCase() === 'dashboard' ? 'Dashboard' : 'Index';
+    return HtmlService.createHtmlOutputFromFile(page)
       .setTitle('ChiTiêu AI — Tổng quan thu chi')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
@@ -291,6 +307,17 @@ function doPost(e) {
     if (action === 'complete_event') {
       const r = completeEventAndRecord_(payload);
       return jsonResponse_({ status: r.ok ? 'ok' : 'not_found', ...r, data: withData() });
+    }
+    if (action === 'add_investment') {
+      return jsonResponse_({ status: 'ok', investment: addInvestment_(payload), data: withData() });
+    }
+    if (action === 'update_investment') {
+      const ok = updateInvestment_(payload);
+      return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id, data: withData() });
+    }
+    if (action === 'delete_investment') {
+      const ok = deleteInvestment_(payload.id);
+      return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id, data: withData() });
     }
     if (action === 'reload') {
       const t0 = Date.now();
@@ -402,6 +429,24 @@ function apiUpdateLuongPhanBo(payload) {
   return { status: 'ok', luongPhanBo: lp, data: buildDashboardPayload_({ skipCache: true }) };
 }
 
+function apiAddInvestment(payload) {
+  try {
+    return { status: 'ok', investment: addInvestment_(payload || {}), data: buildDashboardPayload_({ skipCache: true }) };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function apiUpdateInvestment(payload) {
+  const ok = updateInvestment_(payload || {});
+  return { status: ok ? 'ok' : 'not_found', data: buildDashboardPayload_({ skipCache: true }) };
+}
+
+function apiDeleteInvestment(id) {
+  const ok = deleteInvestment_(id);
+  return { status: ok ? 'ok' : 'not_found', id: id, data: buildDashboardPayload_({ skipCache: true }) };
+}
+
 function apiSendWeeklyReport() {
   sendWeeklyReport();
   return { status: 'ok', message: 'Đã gửi báo cáo tuần.' };
@@ -508,7 +553,24 @@ function buildDashboardPayload_(options) {
     months: months,
     budgets: budgets,
     tx: tx,
-    events: events
+    events: events,
+    investments: getInvestments_(ss),
+    /* Dữ liệu dạng gốc của Sheet cho giao diện nhiều menu (Index.html) */
+    legacy: {
+      transactions: txRaw,
+      events: evRaw,
+      budgets: bgRaw.map(b => ({
+        category: b.category,
+        limit: b.limit,
+        warnRatio: b.warnRatio,
+        pct: Number(pctMap[toSheetCategory_(b.category)] || 0)
+      })),
+      config: {
+        HanMucTongThang: Number(cfg.HanMucTongThang || 0),
+        LuongDuKienCustom: cfg.LuongDuKienCustom === undefined ? '' : cfg.LuongDuKienCustom
+      },
+      luongPhanBo: lp
+    }
   };
 
   try {
@@ -1011,15 +1073,20 @@ function completeEventAndRecord_(payload) {
 
   let txResult = null;
   if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
-    const txId = id.indexOf('CALSK-') === 0 ? id.replace(/^CALSK-/, 'CAL-') : undefined;
+    /* Mã giao dịch cố định theo lịch => bấm "Chốt vào Sổ" nhiều lần cũng chỉ ghi 1 dòng */
+    const fromCal = id.indexOf('CALSK-') === 0;
+    const txId = fromCal ? id.replace(/^CALSK-/, 'CAL-') : 'CHOT-' + id;
     const existingIds = getExistingTransactionIds_();
-    if (!txId || !existingIds[txId]) {
+    if (!existingIds[txId]) {
       const isInc = ev.type.indexOf('Thu') !== -1;
+      const sheetCat = toSheetCategory_(ev.category);
       txResult = addTransaction_({
         id: txId, date: ev.date, type: isInc ? 'Thu nhập' : 'Chi tiêu',
         category: ev.category, amount: ev.amount,
-        note: 'Chốt lịch: ' + ev.name,
-        source: id.indexOf('CALSK-') === 0 ? 'Google Calendar' : 'Kế hoạch tháng'
+        note: 'Chốt sổ: ' + ev.name,
+        source: sheetCat === 'Đi dạy' ? 'Chốt sổ dạy nhạc'
+              : sheetCat === 'Đi hát' ? 'Chốt sổ đi hát'
+              : (fromCal ? 'Google Calendar' : 'Kế hoạch tháng')
       });
     }
   }
@@ -1162,6 +1229,115 @@ function parseAmountToken_(raw) {
 }
 
 /* ========================================================================== */
+/* 8b. TÍCH LUỸ & ĐẦU TƯ (tab TichLuy_DauTu)                                  */
+/* ========================================================================== */
+
+function ensureInvestSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.INVEST);
+    sheet.getRange(1, 1, 1, INVEST_HEADERS.length).setValues([INVEST_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.getRange('F:F').setNumberFormat('#,##0.##');
+    sheet.getRange('H:J').setNumberFormat('#,##0');
+  }
+  return sheet;
+}
+
+function getInvestments_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, INVEST_HEADERS.length).getValues();
+  const list = [];
+  values.forEach(r => {
+    if (!r[0] && !r[8]) return;
+    list.push({
+      id: String(r[0]),
+      date: fastDateVN_(r[1]),
+      assetType: String(r[2] || 'Khác'),
+      status: String(r[3] || 'Đã mua'),
+      name: String(r[4] || ''),
+      quantity: Number(r[5] || 0),
+      unit: String(r[6] || ''),
+      unitPrice: Number(r[7] || 0),
+      amount: Number(r[8] || 0),
+      currentValue: r[9] === '' || r[9] === null ? null : Number(r[9]),
+      note: String(r[10] || '')
+    });
+  });
+  return list;
+}
+
+function addInvestment_(payload) {
+  const sheet = ensureInvestSheet_();
+  const now = new Date();
+  const date = String(payload.date || formatDate_(now)).substring(0, 10);
+  const qty = Number(payload.quantity || 0);
+  const unitPrice = Number(payload.unitPrice || 0);
+  const amount = Number(payload.amount || 0) || Math.round(qty * unitPrice);
+  if (!amount || amount <= 0) throw new Error('Số tiền tích luỹ / đầu tư phải lớn hơn 0.');
+  const nextRow = sheet.getLastRow() + 1;
+  const id = payload.id || ('DT-' + date.replace(/-/g, '') + '-' + String(nextRow - 1).padStart(3, '0'));
+  const cur = payload.currentValue === undefined || payload.currentValue === null || payload.currentValue === ''
+    ? '' : Number(payload.currentValue);
+  sheet.getRange(nextRow, 1, 1, INVEST_HEADERS.length).setValues([[
+    id, date, String(payload.assetType || 'Khác'), String(payload.status || 'Đã mua'),
+    String(payload.name || ''), qty || '', String(payload.unit || ''), unitPrice || '',
+    amount, cur, String(payload.note || ''),
+    Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd HH:mm:ss')
+  ]]);
+
+  /* Tuỳ chọn: ghi luôn khoản đã mua thành Chi tiêu danh mục "Đầu tư" trong GiaoDich */
+  let transaction = null;
+  if (payload.recordExpense === true && String(payload.status || 'Đã mua') === 'Đã mua') {
+    transaction = addTransaction_({
+      id: 'INV-' + id, date: date, type: 'Chi tiêu', category: 'Đầu tư', amount: amount,
+      note: 'Tích luỹ: ' + (payload.assetType || '') + ' ' + (payload.name || ''),
+      source: 'Tích luỹ & Đầu tư'
+    }).transaction;
+  }
+  SpreadsheetApp.flush();
+  invalidateDashboardCache_();
+  return { id: id, amount: amount, transaction: transaction };
+}
+
+function updateInvestment_(payload) {
+  const id = String(payload && payload.id || '');
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || !id) return false;
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) !== id) continue;
+    if (payload.status) sheet.getRange(i + 1, 4).setValue(String(payload.status));
+    if (payload.amount !== undefined && Number(payload.amount) > 0) sheet.getRange(i + 1, 9).setValue(Number(payload.amount));
+    if (payload.currentValue !== undefined) {
+      sheet.getRange(i + 1, 10).setValue(payload.currentValue === '' || payload.currentValue === null ? '' : Number(payload.currentValue));
+    }
+    if (payload.note !== undefined) sheet.getRange(i + 1, 11).setValue(String(payload.note));
+    SpreadsheetApp.flush();
+    invalidateDashboardCache_();
+    return true;
+  }
+  return false;
+}
+
+function deleteInvestment_(id) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || !id) return false;
+  const values = sheet.getDataRange().getValues();
+  for (let i = values.length - 1; i >= 1; i--) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      invalidateDashboardCache_();
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ========================================================================== */
 /* 9. CẢNH BÁO VƯỢT HẠN MỨC                                                   */
 /* ========================================================================== */
 
@@ -1193,7 +1369,8 @@ function checkAllBudgetsManual() {
 
 function checkBudgetAndAlert_(focusCategory, monthKey, latestTx, forceSend) {
   const config = getConfig_();
-  if (config.CanhBaoVuotHanMuc !== 'BAT') {
+  /* Mặc định BẬT cảnh báo khi chi vượt 100% hạn mức; chỉ tắt khi CauHinh ghi 'TAT' */
+  if (String(config.CanhBaoVuotHanMuc || 'BAT').toUpperCase() === 'TAT') {
     return { sent: false, reason: 'Cảnh báo đang tắt trong tab CauHinh' };
   }
   const email = config.EmailNhanThongBao || Session.getActiveUser().getEmail();
