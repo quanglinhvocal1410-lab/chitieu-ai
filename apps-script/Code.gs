@@ -214,6 +214,11 @@ function doPost(e) {
       return jsonResponse_({ status: 'ok', luongPhanBo: res, message: 'Đã cập nhật Luong_PhanBo & Lương dự kiến.' });
     }
 
+    if (action === 'update_net_worth_adjustment') {
+      const adj = updateNetWorthAdjustment_(payload.adjustment);
+      return jsonResponse_({ status: 'ok', adjustment: adj, data: getFullDashboardData_({ skipCache: true }) });
+    }
+
     if (action === 'add_event') {
       const ev = addEvent_(payload);
       return jsonResponse_({ status: 'ok', event: ev });
@@ -549,6 +554,21 @@ function upsertConfigValue_(ss, key, value, description) {
     }
   }
   cfgSheet.appendRow([key, value, description || '']);
+}
+
+function updateNetWorthAdjustment_(adjustment) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const val = Number(adjustment || 0);
+  const safeVal = isNaN(val) ? 0 : Math.round(val);
+  upsertConfigValue_(
+    ss,
+    'DieuChinhSoDuTaiSan',
+    safeVal,
+    'Điều chỉnh số dư giá trị ròng tài sản theo thực tế (VNĐ)'
+  );
+  SpreadsheetApp.flush();
+  invalidateDashboardCache_();
+  return safeVal;
 }
 
 function parseVoiceCommand_(text, refDate) {
@@ -1565,6 +1585,11 @@ function apiUpdateLuongPhanBo(payload) {
     luongPhanBo: luongPhanBo,
     message: 'Đã lưu cấu hình Luong_PhanBo & Lương dự kiến.'
   };
+}
+
+function apiUpdateNetWorthAdjustment(adjustment) {
+  const adj = updateNetWorthAdjustment_(adjustment);
+  return { status: 'ok', adjustment: adj, data: getFullDashboardData_({ skipCache: true }) };
 }
 
 function apiAddInvestment(payload) {
