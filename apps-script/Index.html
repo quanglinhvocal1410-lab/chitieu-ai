@@ -2263,7 +2263,7 @@
                      <span class="kpi-sub" style="margin:0;">Dư tháng: <strong id="kpiNet" class="text-teal">0 ₫</strong></span>
                   </div>
                   <div class="kpi-value text-teal" id="kpiNetWorth">0 ₫</div>
-                  <div class="kpi-sub" id="kpiNetWorthSub">Thu thực tế − Tổng nợ − Tổng chi</div>
+                  <div class="kpi-sub" id="kpiNetWorthSub">Tài sản hiện có − Tích luỹ − Chi thực tế − Tổng nợ</div>
                </div>
             </div>
 
@@ -2273,7 +2273,7 @@
                   <div class="flex-between">
                      <div>
                         <div class="card-title">💎 Cơ cấu Tổng Tài Sản &amp; Tổng Nợ</div>
-                        <div class="card-sub">Tài sản = Thu thực tế + Dư hằng tháng + Tích luỹ • Ròng = Thu thực tế − Tổng nợ − Tổng chi</div>
+                        <div class="card-sub">Tài sản = Thu thực tế + Dư hằng tháng + Tích luỹ • Ròng = Tài sản − Tích luỹ − Chi − Nợ</div>
                      </div>
                      <button type="button" class="btn btn-outline btn-sm card-link" data-link="savings"
                         data-target="invListCard">Quản lý tích luỹ →</button>
@@ -3889,7 +3889,7 @@
          setMoney('totalDebtInput', totalDebt);
 
          const totalAsset = inc + monthlySurplus + savingsTotal;
-         const netWorth = inc - totalDebt - exp;
+         const netWorth = totalAsset - savingsTotal - exp - totalDebt;
 
          document.getElementById('kpiTotalAsset').textContent = formatVND(totalAsset);
          document.getElementById('kpiTotalAssetMeta').textContent =
@@ -3907,7 +3907,7 @@
          nwEl.textContent = formatVND(netWorth);
          nwEl.className = 'kpi-value ' + (netWorth >= 0 ? 'text-teal' : 'text-red');
          document.getElementById('kpiNetWorthSub').textContent =
-            `Thu (${formatVND(inc)}) − Nợ (${formatVND(totalDebt)}) − Chi (${formatVND(exp)})`;
+            `Tài sản (${formatVND(totalAsset)}) − Tích luỹ (${formatVND(savingsTotal)}) − Chi (${formatVND(exp)}) − Nợ (${formatVND(totalDebt)})`;
 
          // Thanh tỷ trọng & chi tiết 3 nguồn tài sản bên cột phải 60%
          const posBase = Math.max(1, Math.max(0, inc) + Math.max(0, monthlySurplus) + Math.max(0, savingsTotal));
