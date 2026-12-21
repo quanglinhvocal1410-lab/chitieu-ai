@@ -893,6 +893,12 @@
          margin: 8px 0;
       }
 
+      .grid-5 {
+         display: grid;
+         grid-template-columns: repeat(5, minmax(0, 1fr));
+         gap: 12px;
+      }
+
       .grid-4 {
          display: grid;
          grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1208,6 +1214,7 @@
  TABLET RESPONSIVE (769px - 1180px: Samsung Tab S10 FE, iPad)
  ============================================================ */
       @media (max-width: 1180px) {
+         .grid-5,
          .grid-4,
          .overview-grid-4 {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1461,7 +1468,13 @@
             width: 100%;
          }
 
-         .grid-4 {
+         .grid-5 {
+         display: grid;
+         grid-template-columns: repeat(5, minmax(0, 1fr));
+         gap: 12px;
+      }
+
+      .grid-4 {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
          }
@@ -1491,7 +1504,13 @@
       }
 
       @media (max-width: 400px) {
-         .grid-4 {
+         .grid-5 {
+         display: grid;
+         grid-template-columns: repeat(5, minmax(0, 1fr));
+         gap: 12px;
+      }
+
+      .grid-4 {
             grid-template-columns: 1fr;
          }
       }
@@ -2301,6 +2320,7 @@
       }
 
       @media (max-width: 360px) {
+         .grid-5,
          .overview-grid-4 {
             grid-template-columns: 1fr;
          }
@@ -2615,12 +2635,19 @@
                </div>
             </div>
 
-            <div class="grid-4">
+            <div class="grid-5">
                <div class="box-sing card-link" data-link="events" data-target="eventsListCard"
-                  data-filter-ev-cat="Đi hát" title="Xem lịch Đi hát">
+                  data-filter-ev-cat="Đi hát" title="Xem lịch Đi hát cả tháng">
                   <div class="kpi-label" style="color:var(--green-text);">🎤 Kế hoạch Đi hát tháng</div>
                   <div class="kpi-value text-green" style="font-size:20px;" id="kpiExpSing">0 ₫</div>
-                  <div class="kpi-sub" style="color:var(--green-sub);" id="kpiExpSingMeta">0 show sắp diễn ra</div>
+                  <div class="kpi-sub" style="color:var(--green-sub);" id="kpiExpSingMeta">Tổng từ đầu tháng</div>
+               </div>
+               <div class="box-sing card-link" data-link="events" data-target="eventsListCard"
+                  data-filter-ev-cat="Đi hát" title="Xem các show từ hôm nay tới cuối tháng"
+                  style="border-color: rgba(14, 165, 233, 0.35);">
+                  <div class="kpi-label" style="color:var(--blue);">🗓️ Kế hoạch sắp tới</div>
+                  <div class="kpi-value text-teal" style="font-size:20px;" id="kpiExpUpcoming">0 ₫</div>
+                  <div class="kpi-sub" id="kpiExpUpcomingMeta">Từ hôm nay → cuối tháng</div>
                </div>
                <div class="box-teach card-link" data-link="events" data-target="eventsListCard"
                   data-filter-ev-cat="Đi dạy" title="Xem lịch dạy nhạc & Chốt sổ">
@@ -2917,11 +2944,16 @@
                style="border-color:var(--primary-border);font-size:13px;"></div>
          </div>
 
-         <div class="grid-4">
+         <div class="grid-5">
             <div class="card card-link" data-link="events" data-target="eventsListCard" data-filter-ev-cat="Đi hát">
-               <div class="kpi-label">🎤 Dự Kiến Đi Hát</div>
+               <div class="kpi-label">🎤 Kế Hoạch Đi Hát Tháng</div>
                <div class="kpi-value text-green" id="evKpiSing">0 ₫</div>
-               <div class="kpi-sub" id="evKpiSingSub">0 show sắp tới</div>
+               <div class="kpi-sub" id="evKpiSingSub">0 show trong tháng</div>
+            </div>
+            <div class="card card-link" data-link="events" data-target="eventsListCard" data-filter-ev-cat="Đi hát">
+               <div class="kpi-label">🗓️ Kế Hoạch Sắp Tới</div>
+               <div class="kpi-value text-teal" id="evKpiSingUpcoming">0 ₫</div>
+               <div class="kpi-sub" id="evKpiSingUpcomingSub">Từ hôm nay → cuối tháng</div>
             </div>
             <div class="card card-link" data-link="events" data-target="eventsListCard" data-filter-ev-cat="Đi dạy">
                <div class="kpi-label">🎹 Dự Kiến Đi Dạy</div>
@@ -4134,28 +4166,38 @@
             }
          });
 
-         // Thống kê cả tháng (từ ngày 1 đến cuối tháng), nhưng Thu dự kiến Đi hát chỉ tính các show Sắp diễn ra (không cộng lại show đã đi hát hoặc đã hủy)
+         // Tổng kế hoạch tháng = tất cả show Đi hát từ đầu tháng tới cuối tháng (đã diễn/chốt sổ + sắp tới, trừ Đã hủy) + Đi dạy + Lương.
+         // Cột "Kế hoạch sắp tới" = chỉ các show từ hôm nay tới cuối tháng.
+         const todayIso = formatDateISO(new Date());
          const monthAllEvents = state.events.filter(e => String(e.date || '').startsWith(curM));
          const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
 
-         let expSing = 0, expSingTotalCnt = 0, expSingDoneCnt = 0, expSingCancelledCnt = 0, expSingRemainCnt = 0;
+         let expSing = 0, expSingUpcoming = 0, expSingUpcomingCnt = 0;
+         let expSingTotalCnt = 0, expSingDoneCnt = 0, expSingCancelledCnt = 0, expSingRemainCnt = 0;
          let expTeach = 0, expTeachCnt = 0;
          monthAllEvents.forEach(ev => {
             const c = inferEventCategory(ev);
+            const amt = Number(ev.amount || 0);
             if (String(ev.type || '').includes('Thu')) {
                if (c === 'Đi hát') {
                   expSingTotalCnt++;
-                  if (ev.status === 'Đã hoàn thành') {
-                     expSingDoneCnt++;
-                  } else if (ev.status === 'Đã hủy') {
+                  if (ev.status === 'Đã hủy') {
                      expSingCancelledCnt++;
                   } else {
-                     expSing += Number(ev.amount || 0);
-                     expSingRemainCnt++;
+                     expSing += amt;
+                     if (ev.status === 'Đã hoàn thành') {
+                        expSingDoneCnt++;
+                     } else {
+                        expSingRemainCnt++;
+                        if (String(ev.date || '') >= todayIso) {
+                           expSingUpcoming += amt;
+                           expSingUpcomingCnt++;
+                        }
+                     }
                   }
                } else if (c === 'Đi dạy' && ev.status !== 'Đã hủy') {
-                  expTeach += Number(ev.amount || 0);
-                  if (Number(ev.amount || 0) > 0) expTeachCnt++;
+                  expTeach += amt;
+                  if (amt > 0) expTeachCnt++;
                }
             }
          });
@@ -4166,6 +4208,8 @@
          setMoney('customExpectedSalaryInput', customSalary);
          document.getElementById('kpiExpSing').textContent = formatVND(expSing);
          document.getElementById('kpiExpSingMeta').textContent = `T${curM.split('-')[1]}: ${expSingTotalCnt} show (Nhận tiền: ${expSingDoneCnt} • Huỷ: ${expSingCancelledCnt} • Sắp tới: ${expSingRemainCnt})`;
+         document.getElementById('kpiExpUpcoming').textContent = formatVND(expSingUpcoming);
+         document.getElementById('kpiExpUpcomingMeta').textContent = `${expSingUpcomingCnt} show từ hôm nay → cuối tháng`;
          document.getElementById('kpiExpTeach').textContent = formatVND(expTeach);
          document.getElementById('kpiExpTeachMeta').textContent = `Tháng ${curM.split('-')[1]}: ${expTeachCnt} khóa theo kế hoạch`;
          document.getElementById('kpiTotalExpectedIncome').textContent = formatVND(totalExpected);
@@ -5172,7 +5216,9 @@
       function renderEventsTab() {
          const statusFilter = document.getElementById('filterEventStatus').value;
          const catFilter = document.getElementById('filterEventCategory').value || 'ALL';
-         let pSing = 0, totalSingCnt = 0, doneSingCnt = 0, cancelledSingCnt = 0, upcomingSingCnt = 0;
+         const todayIso = formatDateISO(new Date());
+         let pSing = 0, pSingUpcoming = 0, pSingUpcomingCnt = 0;
+         let totalSingCnt = 0, doneSingCnt = 0, cancelledSingCnt = 0, upcomingSingCnt = 0;
          let pTeach = 0, pTeachCnt = 0;
 
          const curM = state.selectedMonth;
@@ -5182,13 +5228,19 @@
             if (String(e.type || '').includes('Thu')) {
                if (cat === 'Đi hát') {
                   totalSingCnt++;
-                  if (e.status === 'Đã hoàn thành') {
-                     doneSingCnt++;
-                  } else if (e.status === 'Đã hủy') {
+                  if (e.status === 'Đã hủy') {
                      cancelledSingCnt++;
                   } else {
                      pSing += amt;
-                     upcomingSingCnt++;
+                     if (e.status === 'Đã hoàn thành') {
+                        doneSingCnt++;
+                     } else {
+                        upcomingSingCnt++;
+                        if (String(e.date || '') >= todayIso) {
+                           pSingUpcoming += amt;
+                           pSingUpcomingCnt++;
+                        }
+                     }
                   }
                } else if (cat === 'Đi dạy' && e.status !== 'Đã hủy') {
                   pTeach += amt;
@@ -5200,6 +5252,8 @@
          const customSal = Number(state.customExpectedSalary || 0);
          document.getElementById('evKpiSing').textContent = formatVND(pSing);
          document.getElementById('evKpiSingSub').textContent = `Tổng ${totalSingCnt} show • Nhận tiền: ${doneSingCnt} • Huỷ: ${cancelledSingCnt} • Sắp tới: ${upcomingSingCnt}`;
+         document.getElementById('evKpiSingUpcoming').textContent = formatVND(pSingUpcoming);
+         document.getElementById('evKpiSingUpcomingSub').textContent = `${pSingUpcomingCnt} show từ hôm nay → cuối tháng`;
          document.getElementById('evKpiTeach').textContent = formatVND(pTeach);
          document.getElementById('evKpiTeachSub').textContent = `${pTeachCnt} khóa dạy sắp tới`;
          document.getElementById('evKpiSalary').textContent = formatVND(customSal);
