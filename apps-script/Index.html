@@ -3413,7 +3413,7 @@
             {id: 'DT-DEMO-01', date: '2026-12-02', assetType: 'Vàng', status: 'Đã mua', name: 'Nhẫn trơn 9999', quantity: 1, unit: 'chỉ', unitPrice: 8500000, amount: 8500000, currentValue: 8650000, note: 'Dữ liệu mẫu'},
             {id: 'DT-DEMO-02', date: '2026-12-15', assetType: 'Chứng khoán', status: 'Dự kiến', name: 'Quỹ ETF / cổ phiếu', quantity: 0, unit: 'cổ phiếu', unitPrice: 0, amount: 3000000, currentValue: null, note: 'Dữ liệu mẫu'}
          ],
-         apiUrl: '',
+         apiUrl: 'https://script.google.com/macros/s/AKfycbzbu53jQ6ulBvhA6Ab-rn53DGt2eOyoBQrLwmurWtQyoKXxXBmHHGfCRdGQRp2Z2ANyTQ/exec',
          apiKey: ''
       };
 
@@ -3492,7 +3492,7 @@
             if (typeof p.customExpectedSalary === 'number') state.customExpectedSalary = p.customExpectedSalary;
             if (typeof p.totalDebt === 'number') state.totalDebt = p.totalDebt;
             if (Array.isArray(p.investments)) state.investments = p.investments;
-            if (typeof p.apiUrl === 'string') state.apiUrl = p.apiUrl;
+            if (typeof p.apiUrl === 'string' && p.apiUrl.trim()) state.apiUrl = p.apiUrl.trim();
             if (typeof p.apiKey === 'string') state.apiKey = p.apiKey;
          } catch (e) { }
       }
