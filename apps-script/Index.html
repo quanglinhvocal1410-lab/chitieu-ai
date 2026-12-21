@@ -2260,10 +2260,10 @@
                   data-target="monthlyChartCard" title="Xem biểu đồ Thu - Chi hằng tháng">
                   <div class="flex-between">
                      <div class="kpi-label">🏦 Giá Trị Tài Sản Ròng</div>
-                     <span class="kpi-sub" style="margin:0;">Tiết kiệm ròng tháng: <strong id="kpiNet" class="text-teal">0 ₫</strong></span>
+                     <span class="kpi-sub" style="margin:0;">Dư tháng: <strong id="kpiNet" class="text-teal">0 ₫</strong></span>
                   </div>
                   <div class="kpi-value text-teal" id="kpiNetWorth">0 ₫</div>
-                  <div class="kpi-sub" id="kpiNetWorthSub">Tổng tài sản trừ Chi thực tế tháng</div>
+                  <div class="kpi-sub" id="kpiNetWorthSub">Thu thực tế − Tổng nợ − Tổng chi</div>
                </div>
             </div>
 
@@ -2272,14 +2272,22 @@
                <div class="card stack" style="gap:10px;flex:1;justify-content:space-between;">
                   <div class="flex-between">
                      <div>
-                        <div class="card-title">💎 Cơ cấu Tổng Tài Sản &amp; Nguồn Tích Luỹ</div>
-                        <div class="card-sub">Tổng hợp từ Thu thực tế tháng + Dư ra hằng tháng + Tiền tích luỹ</div>
+                        <div class="card-title">💎 Cơ cấu Tổng Tài Sản &amp; Tổng Nợ</div>
+                        <div class="card-sub">Tài sản = Thu thực tế + Dư hằng tháng + Tích luỹ • Ròng = Thu thực tế − Tổng nợ − Tổng chi</div>
                      </div>
                      <button type="button" class="btn btn-outline btn-sm card-link" data-link="savings"
                         data-target="invListCard">Quản lý tích luỹ →</button>
                   </div>
                   <div class="asset-bar-track" id="assetRatioBar"></div>
                   <div class="grid-3" id="assetDetailSummary" style="gap:10px;"></div>
+                  <div class="flex-between" style="padding-top:6px;border-top:1px dashed var(--border);gap:10px;">
+                     <span class="kpi-label" style="color:var(--red);">💳 Tổng nợ phải trả (VD: nợ mua đàn):</span>
+                     <div class="flex-row" style="flex-wrap:nowrap;">
+                        <input type="text" inputmode="numeric" id="totalDebtInput" class="input text-right money-input"
+                           style="width:150px;font-weight:800;color:var(--red);" placeholder="9.900.000" />
+                        <button type="button" id="saveTotalDebtBtn" class="btn btn-danger btn-sm">Lưu nợ</button>
+                     </div>
+                  </div>
                </div>
 
                <div class="card card-link" id="kpiBudgetCard" data-link="budgets" data-target="budgetLimitCard"
@@ -3132,6 +3140,7 @@
          baseSalary: 14000000,
          extraSalary: 3600000,
          customExpectedSalary: 17600000,
+         totalDebt: 9900000,
          investments: [
             { id: 'DT-DEMO-01', date: '2026-12-02', assetType: 'Vàng', status: 'Đã mua', name: 'Nhẫn trơn 9999', quantity: 1, unit: 'chỉ', unitPrice: 8500000, amount: 8500000, currentValue: 8650000, note: 'Dữ liệu mẫu' },
             { id: 'DT-DEMO-02', date: '2026-12-15', assetType: 'Chứng khoán', status: 'Dự kiến', name: 'Quỹ ETF / cổ phiếu', quantity: 0, unit: 'cổ phiếu', unitPrice: 0, amount: 3000000, currentValue: null, note: 'Dữ liệu mẫu' }
@@ -3213,6 +3222,7 @@
             if (typeof p.baseSalary === 'number') state.baseSalary = p.baseSalary;
             if (typeof p.extraSalary === 'number') state.extraSalary = p.extraSalary;
             if (typeof p.customExpectedSalary === 'number') state.customExpectedSalary = p.customExpectedSalary;
+            if (typeof p.totalDebt === 'number') state.totalDebt = p.totalDebt;
             if (Array.isArray(p.investments)) state.investments = p.investments;
             if (typeof p.apiUrl === 'string') state.apiUrl = p.apiUrl;
             if (typeof p.apiKey === 'string') state.apiKey = p.apiKey;
@@ -3875,8 +3885,11 @@
             return sum + Number(hasCur ? i.currentValue : (i.amount || 0));
          }, 0);
 
+         const totalDebt = Number(state.totalDebt || 0);
+         setMoney('totalDebtInput', totalDebt);
+
          const totalAsset = inc + monthlySurplus + savingsTotal;
-         const netWorth = totalAsset - exp;
+         const netWorth = inc - totalDebt - exp;
 
          document.getElementById('kpiTotalAsset').textContent = formatVND(totalAsset);
          document.getElementById('kpiTotalAssetMeta').textContent =
@@ -3894,7 +3907,7 @@
          nwEl.textContent = formatVND(netWorth);
          nwEl.className = 'kpi-value ' + (netWorth >= 0 ? 'text-teal' : 'text-red');
          document.getElementById('kpiNetWorthSub').textContent =
-            `Tổng tài sản (${formatVND(totalAsset)}) − Chi thực tế (${formatVND(exp)})`;
+            `Thu (${formatVND(inc)}) − Nợ (${formatVND(totalDebt)}) − Chi (${formatVND(exp)})`;
 
          // Thanh tỷ trọng & chi tiết 3 nguồn tài sản bên cột phải 60%
          const posBase = Math.max(1, Math.max(0, inc) + Math.max(0, monthlySurplus) + Math.max(0, savingsTotal));
@@ -5212,6 +5225,14 @@
          document.getElementById('quickReloadBtn').addEventListener('click', () => syncFromApi({ forceFresh: true }));
          document.getElementById('dashSyncCalendarBtn').addEventListener('click', () => runCalendarSync(true));
          document.getElementById('runCalSyncBtn').addEventListener('click', () => runCalendarSync(false));
+
+         document.getElementById('saveTotalDebtBtn').addEventListener('click', () => {
+            const val = Math.max(0, getMoney('totalDebtInput'));
+            state.totalDebt = val;
+            saveState();
+            renderAll();
+            showToast(`✅ Đã cập nhật Tổng nợ: ${formatVND(val)}`, 'ok');
+         });
 
          document.getElementById('saveCustomSalaryBtn').addEventListener('click', async () => {
             const val = Math.max(0, getMoney('customExpectedSalaryInput'));
