@@ -11,6 +11,13 @@
  *    khi show bị hủy hoặc chưa nhận được tiền (cho phép đặt về 0đ và chống đồng bộ ghi đè lại).
  * 5. Đọc & ghi cấu hình 2 chiều cho sheet Luong_PhanBo và Lương dự kiến tự custom.
  * 6. Cảnh báo vượt hạn mức và báo cáo tổng kết tuần qua Gmail.
+ * ----------------------------------------------------------------------------
+ * Bổ sung 2026-12-14 (giữ nguyên toàn bộ nghiệp vụ v6 ở trên):
+ * 7. Tab mới TichLuy_DauTu + API apiAdd/Update/DeleteInvestment cho menu
+ *    "Tích luỹ & Đầu tư" (vàng đã mua, chứng khoán dự kiến...).
+ * 8. "Chốt vào Sổ" lịch dạy / hát chỉ ghi 1 giao dịch (mã CHOT-<id>), nguồn
+ *    "Chốt sổ dạy nhạc" / "Chốt sổ đi hát", ngày = ngày buổi dạy.
+ * 9. Email cảnh báo chi vượt 100% hạn mức BẬT mặc định (CanhBaoVuotHanMuc=TAT để tắt).
  * ============================================================================
  */
 
@@ -20,12 +27,17 @@ const SHEET_NAMES = {
   MONTHLY: 'TongHop_Thang',
   CONFIG: 'CauHinh',
   EVENTS: 'KeHoach_SuKien',
-  SALARY: 'Luong_PhanBo'
+  SALARY: 'Luong_PhanBo',
+  INVEST: 'TichLuy_DauTu'
 };
+
+/* Cột tab TichLuy_DauTu (tự tạo khi ghi khoản đầu tiên) */
+const INVEST_HEADERS = ['ID', 'Ngay', 'LoaiTaiSan', 'TrangThai', 'TenTaiSan', 'SoLuong',
+  'DonVi', 'DonGia', 'SoTien', 'GiaTriHienTai', 'GhiChu', 'GhiNhanLuc'];
 
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const VN_OFFSET_MS = 7 * 3600000;
-const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_FAST_V6';
+const DASHBOARD_CACHE_KEY = 'CHITIEU_DASHBOARD_FAST_V6B';
 
 function fastDateVN_(val) {
   if (val && typeof val.getTime === 'function') {
@@ -236,6 +248,18 @@ function doPost(e) {
         sync: sync,
         data: data
       });
+    }
+
+    if (action === 'add_investment') {
+      return jsonResponse_({ status: 'ok', investment: addInvestment_(payload), data: getFullDashboardData_({ skipCache: true }) });
+    }
+    if (action === 'update_investment') {
+      const ok = updateInvestment_(payload);
+      return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id });
+    }
+    if (action === 'delete_investment') {
+      const ok = deleteInvestment_(payload.id);
+      return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id });
     }
 
     if (action === 'sync_calendar') {
@@ -680,7 +704,8 @@ function checkAllBudgetsManual() {
 
 function checkBudgetAndAlert_(focusCategory, monthKey, latestTx, forceSend) {
   const config = getConfig_();
-  if (config.CanhBaoVuotHanMuc !== 'BAT') {
+  /* Mặc định BẬT cảnh báo khi chi vượt 100% hạn mức; chỉ tắt khi CauHinh ghi 'TAT' */
+  if (String(config.CanhBaoVuotHanMuc || 'BAT').toUpperCase() === 'TAT') {
     return { sent: false, reason: 'Cảnh báo đang tắt trong tab CauHinh' };
   }
 
@@ -966,7 +991,8 @@ function getFullDashboardData_(options) {
     events: getAllEvents_(ss),
     budgets: getBudgets_(ss),
     config: getConfig_(ss),
-    luongPhanBo: getLuongPhanBoData_(ss)
+    luongPhanBo: getLuongPhanBoData_(ss),
+    investments: getInvestments_(ss)
   };
 
   try {
@@ -1149,18 +1175,23 @@ function completeEventAndRecord_(payload) {
 
   let txResult = null;
   if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
-    const txId = id.indexOf('CALSK-') === 0 ? id.replace(/^CALSK-/, 'CAL-') : undefined;
+    /* Mã giao dịch cố định theo lịch => bấm "Chốt vào Sổ" nhiều lần cũng chỉ ghi 1 dòng */
+    const fromCal = id.indexOf('CALSK-') === 0;
+    const txId = fromCal ? id.replace(/^CALSK-/, 'CAL-') : 'CHOT-' + id;
     const existingIds = getExistingTransactionIds_();
-    if (!txId || !existingIds[txId]) {
+    if (!existingIds[txId]) {
       const isInc = ev.type.indexOf('Thu') !== -1;
+      const cat = ev.category || (isInc ? 'Thu nhập khác' : 'Khác');
       txResult = addTransaction_({
         id: txId,
         date: ev.date,
         type: isInc ? 'Thu nhập' : 'Chi tiêu',
-        category: ev.category || (isInc ? 'Thu nhập khác' : 'Khác'),
+        category: cat,
         amount: ev.amount,
-        note: 'Chốt lịch: ' + ev.name,
-        source: id.indexOf('CALSK-') === 0 ? 'Google Calendar' : 'Kế hoạch tháng'
+        note: 'Chốt sổ: ' + ev.name,
+        source: cat === 'Đi dạy' ? 'Chốt sổ dạy nhạc'
+              : cat === 'Đi hát' ? 'Chốt sổ đi hát'
+              : (fromCal ? 'Google Calendar' : 'Kế hoạch tháng')
       });
     }
   }
@@ -1192,6 +1223,116 @@ function deleteEvent_(id) {
   if (!sheet || !id) return false;
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      invalidateDashboardCache_();
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ===== TÍCH LUỸ & ĐẦU TƯ (tab TichLuy_DauTu) ===== */
+function ensureInvestSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.INVEST);
+    sheet.getRange(1, 1, 1, INVEST_HEADERS.length).setValues([INVEST_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.getRange('F:F').setNumberFormat('#,##0.##');
+    sheet.getRange('H:J').setNumberFormat('#,##0');
+  }
+  return sheet;
+}
+
+function getInvestments_(ssOpt) {
+  const ss = ssOpt || SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, INVEST_HEADERS.length).getValues();
+  const list = [];
+  values.forEach(r => {
+    if (!r[0] && !r[8]) return;
+    list.push({
+      id: String(r[0]),
+      date: fastDateVN_(r[1]),
+      assetType: String(r[2] || 'Khác'),
+      status: String(r[3] || 'Đã mua'),
+      name: String(r[4] || ''),
+      quantity: Number(r[5] || 0),
+      unit: String(r[6] || ''),
+      unitPrice: Number(r[7] || 0),
+      amount: Number(r[8] || 0),
+      currentValue: r[9] === '' || r[9] === null ? null : Number(r[9]),
+      note: String(r[10] || '')
+    });
+  });
+  return list;
+}
+
+function addInvestment_(payload) {
+  const sheet = ensureInvestSheet_();
+  const now = new Date();
+  const date = String(payload.date || formatDate_(now)).substring(0, 10);
+  const qty = Number(payload.quantity || 0);
+  const unitPrice = Number(payload.unitPrice || 0);
+  const amount = Number(payload.amount || 0) || Math.round(qty * unitPrice);
+  if (!amount || amount <= 0) throw new Error('Số tiền tích luỹ / đầu tư phải lớn hơn 0.');
+  const nextRow = sheet.getLastRow() + 1;
+  const id = payload.id || ('DT-' + date.replace(/-/g, '') + '-' + String(nextRow - 1).padStart(3, '0'));
+  const cur = payload.currentValue === undefined || payload.currentValue === null || payload.currentValue === ''
+    ? '' : Number(payload.currentValue);
+  sheet.getRange(nextRow, 1, 1, INVEST_HEADERS.length).setValues([[
+    id, date, String(payload.assetType || 'Khác'), String(payload.status || 'Đã mua'),
+    String(payload.name || ''), qty || '', String(payload.unit || ''), unitPrice || '',
+    amount, cur, String(payload.note || ''),
+    Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd HH:mm:ss')
+  ]]);
+
+  /* Tuỳ chọn: ghi luôn khoản đã mua thành Chi tiêu danh mục "Đầu tư" trong GiaoDich */
+  let transaction = null;
+  if (payload.recordExpense === true && String(payload.status || 'Đã mua') === 'Đã mua') {
+    const existing = getExistingTransactionIds_();
+    if (!existing['INV-' + id]) {
+      transaction = addTransaction_({
+        id: 'INV-' + id, date: date, type: 'Chi tiêu', category: 'Đầu tư', amount: amount,
+        note: ('Tích luỹ: ' + (payload.assetType || '') + ' ' + (payload.name || '')).trim(),
+        source: 'Tích luỹ & Đầu tư'
+      }).transaction;
+    }
+  }
+  SpreadsheetApp.flush();
+  invalidateDashboardCache_();
+  return { id: id, amount: amount, transaction: transaction };
+}
+
+function updateInvestment_(payload) {
+  const id = String(payload && payload.id || '');
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || !id) return false;
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) !== id) continue;
+    if (payload.status) sheet.getRange(i + 1, 4).setValue(String(payload.status));
+    if (payload.date) sheet.getRange(i + 1, 2).setValue(String(payload.date));
+    if (payload.amount !== undefined && Number(payload.amount) > 0) sheet.getRange(i + 1, 9).setValue(Number(payload.amount));
+    if (payload.currentValue !== undefined) {
+      sheet.getRange(i + 1, 10).setValue(payload.currentValue === '' || payload.currentValue === null ? '' : Number(payload.currentValue));
+    }
+    if (payload.note !== undefined) sheet.getRange(i + 1, 11).setValue(String(payload.note));
+    SpreadsheetApp.flush();
+    invalidateDashboardCache_();
+    return true;
+  }
+  return false;
+}
+
+function deleteInvestment_(id) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || !id) return false;
+  const values = sheet.getDataRange().getValues();
+  for (let i = values.length - 1; i >= 1; i--) {
     if (String(values[i][0]) === String(id)) {
       sheet.deleteRow(i + 1);
       invalidateDashboardCache_();
@@ -1424,6 +1565,22 @@ function apiUpdateLuongPhanBo(payload) {
     luongPhanBo: luongPhanBo,
     message: 'Đã lưu cấu hình Luong_PhanBo & Lương dự kiến.'
   };
+}
+
+function apiAddInvestment(payload) {
+  try {
+    return { status: 'ok', investment: addInvestment_(payload || {}), data: getFullDashboardData_({ skipCache: true }) };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function apiUpdateInvestment(payload) {
+  return { status: updateInvestment_(payload || {}) ? 'ok' : 'not_found' };
+}
+
+function apiDeleteInvestment(id) {
+  return { status: deleteInvestment_(id) ? 'ok' : 'not_found', id: id };
 }
 
 function apiSendWeeklyReport() {
@@ -1669,6 +1826,7 @@ function syncCalendarIncome_(options) {
     upcomingSingAmount: 0,
     plannedSingMonthCount: 0,
     plannedSingMonthAmount: 0,
+    removedPastCount: 0,
     upcomingTeachCount: 0,
     upcomingTeachAmount: 0,
     addedTransactions: []
@@ -1677,6 +1835,7 @@ function syncCalendarIncome_(options) {
   try {
     const now = new Date();
     const todayStr = formatDate_(now);
+    const curMonthStr = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM');
     const currentHour = Number(Utilities.formatDate(now, TIMEZONE, 'H'));
     const props = PropertiesService.getScriptProperties();
 
@@ -1687,14 +1846,17 @@ function syncCalendarIncome_(options) {
       rangeEnd = parseLocalDate_(opts.toDate, 23, 59, 59);
       summary.monthKey = String(opts.fromDate).substring(0, 7);
     } else if (opts.month && /^\d{4}-\d{2}$/.test(String(opts.month).trim())) {
-      const mp = String(opts.month).trim().split('-').map(Number);
-      rangeStart = new Date(mp[0], mp[1] - 1, 1, 0, 0, 0);
+      const mStr = String(opts.month).trim();
+      const mp = mStr.split('-').map(Number);
+      rangeStart = (mStr === curMonthStr)
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)
+        : new Date(mp[0], mp[1] - 1, 1, 0, 0, 0);
       rangeEnd = new Date(mp[0], mp[1], 0, 23, 59, 59);
-      summary.monthKey = String(opts.month).trim();
+      summary.monthKey = mStr;
     } else {
-      rangeStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
       rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-      summary.monthKey = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM');
+      summary.monthKey = curMonthStr;
     }
 
     const cfg = getConfig_();
@@ -1727,7 +1889,25 @@ function syncCalendarIncome_(options) {
 
     const existingTxIds = getExistingTransactionIds_();
     const evSheet = ensureEventsSheet_();
-    const evValues = evSheet.getDataRange().getValues();
+    let evValues = evSheet.getDataRange().getValues();
+
+    // Xóa các ngày đã đồng bộ trước hôm nay khỏi KeHoach_SuKien (chỉ hiển thị từ hôm nay đến hết tháng)
+    for (let i = evValues.length - 1; i >= 1; i--) {
+      const sid = String(evValues[i][0] || '').trim();
+      if (!sid.startsWith('CALSK-')) continue;
+      const evDateStr = fastDateVN_(evValues[i][1]);
+      const evStatus = String(evValues[i][5] || '');
+      const corrTxId = sid.replace(/^CALSK-/, 'CAL-');
+      if (evDateStr && evDateStr < todayStr && (evStatus === 'Đã hoàn thành' || existingTxIds[corrTxId])) {
+        evSheet.deleteRow(i + 1);
+        summary.removedPastCount++;
+      }
+    }
+
+    if (summary.removedPastCount > 0) {
+      evValues = evSheet.getDataRange().getValues();
+    }
+
     const skRowMap = {};
     for (let i = 1; i < evValues.length; i++) {
       const sid = String(evValues[i][0] || '').trim();
@@ -1774,8 +1954,10 @@ function syncCalendarIncome_(options) {
       const targetStatus = (isCompleted || existingTxIds[txId]) ? 'Đã hoàn thành' : 'Sắp diễn ra';
       const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
 
-      // 1. LUÔN giữ nguyên số kế hoạch Đi hát trong tab KeHoach_SuKien cho cả tháng để làm báo cáo tháng
-      if (syncUpcoming || isCompleted) {
+      // 1. Chỉ lưu/hiển thị lịch dự kiến từ hôm nay trở đi trong KeHoach_SuKien;
+      //    các ngày trước hôm nay đã đồng bộ sẽ không giữ lại trong danh sách dự kiến.
+      const keepInSchedule = parsed.date >= todayStr && (syncUpcoming || isCompleted);
+      if (keepInSchedule) {
         if (existingSk) {
           evSheet.getRange(existingSk.rowIndex, 2, 1, 7).setValues([[
             parsed.date,
@@ -1809,6 +1991,8 @@ function syncCalendarIncome_(options) {
           summary.upcomingSingCount++;
           summary.upcomingSingAmount += parsed.amount;
         }
+      } else if (existingSk && parsed.date < todayStr && (isCompleted || existingTxIds[txId])) {
+        // Nếu vẫn còn sót dòng cũ trước hôm nay thì đánh dấu để bỏ qua
       }
 
       // 2. Qua ngày/giờ đi hát -> tự động đưa sang thực tế thu (GiaoDich) nếu chưa có mã txId

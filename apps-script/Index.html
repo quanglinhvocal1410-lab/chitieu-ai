@@ -1303,9 +1303,9 @@
  <div class="flex-between">
  <div>
  <div class="card-title">🔄 Đồng bộ Google Calendar & Cập nhật Thu Dự Kiến</div>
- <div class="card-sub">Đồng bộ toàn bộ lịch Đi hát trong <strong>1 tháng</strong> (ngày 01 → cuối tháng): qua ngày tự chuyển sang Thực thu (<code>GiaoDich</code>), vẫn giữ nguyên số Kế hoạch trong <code>KeHoach_SuKien</code>.</div>
+ <div class="card-sub">Đồng bộ lịch Đi hát từ <strong>hôm nay → hết tháng</strong>: tự động xóa các ngày trước hôm nay đã đồng bộ khỏi Thu Dự Kiến, chỉ hiển thị từ hôm nay đến hết tháng (Thực thu vẫn lưu đủ trong <code>GiaoDich</code>).</div>
  </div>
- <button type="button" class="btn btn-primary" id="runCalSyncBtn">🔄 Đồng bộ cả tháng ngay</button>
+ <button type="button" class="btn btn-primary" id="runCalSyncBtn">🔄 Đồng bộ từ hôm nay → hết tháng</button>
  </div>
 
  <div class="flex-row" style="gap:12px;">
@@ -2095,16 +2095,22 @@
  }
 
  function getMonthDateRange(monthKey) {
+ const now = new Date();
+ const todayStr = formatDateISO(now);
+ const curMonthStr = todayStr.substring(0, 7);
  const parts = String(monthKey || '').split('-').map(Number);
  if (parts.length !== 2 || !parts[0] || !parts[1]) {
- const now = new Date();
  return {
- from: formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)),
+ from: todayStr,
  to: formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
  };
  }
+ const targetKey = `${parts[0]}-${String(parts[1]).padStart(2, '0')}`;
+ const fromDate = targetKey === curMonthStr
+ ? todayStr
+ : formatDateISO(new Date(parts[0], parts[1] - 1, 1));
  return {
- from: formatDateISO(new Date(parts[0], parts[1] - 1, 1)),
+ from: fromDate,
  to: formatDateISO(new Date(parts[0], parts[1], 0))
  };
  }
@@ -2144,13 +2150,13 @@
  if (box) {
  box.classList.remove('hidden');
  box.innerHTML = `
- <div style="font-weight:700;color:var(--primary);margin-bottom:4px;">✅ Đã đồng bộ lịch Đi hát tháng ${state.selectedMonth} (${s.rangeFrom} → ${s.rangeTo})</div>
- <div>• Tổng Kế hoạch Đi hát tháng (giữ nguyên để báo cáo): <strong>${s.plannedSingMonthCount || 0} buổi (${formatVND(s.plannedSingMonthAmount || 0)})</strong></div>
- <div>• Đã tự động chuyển sang Thực tế thu (GiaoDich): <strong>${s.addedSingCount || 0} buổi mới (+${formatVND(s.addedSingAmount || 0)})</strong></div>
- <div>• Show sắp diễn ra còn lại: <strong>${s.upcomingSingCount || 0} buổi (+${formatVND(s.upcomingSingAmount || 0)})</strong></div>
+ <div style="font-weight:700;color:var(--primary);margin-bottom:4px;">✅ Đã đồng bộ lịch Đi hát (${s.rangeFrom} → ${s.rangeTo})</div>
+ <div>• Đã xóa lịch cũ đã đồng bộ trước hôm nay: <strong>${s.removedPastCount || 0} buổi</strong></div>
+ <div>• Đã chuyển sang Thực tế thu (GiaoDich): <strong>${s.addedSingCount || 0} buổi mới (+${formatVND(s.addedSingAmount || 0)})</strong></div>
+ <div>• Thu Dự Kiến hiển thị từ hôm nay → hết tháng: <strong>${s.upcomingSingCount || 0} buổi (+${formatVND(s.upcomingSingAmount || 0)})</strong></div>
  `;
  }
- showToast(`✅ Đã đồng bộ tháng ${state.selectedMonth}: Kế hoạch ${s.plannedSingMonthCount || 0} buổi, thêm ${s.addedCount || 0} buổi thực thu.`, 'ok');
+ showToast(`✅ Đã đồng bộ (${s.rangeFrom} → ${s.rangeTo}): xóa ${s.removedPastCount || 0} ngày cũ, còn ${s.upcomingSingCount || 0} buổi sắp tới.`, 'ok');
  } else {
  showToast('Lỗi đồng bộ Lịch: ' + (res?.sync?.error || res?.message || 'Kiểm tra quyền Calendar'), 'err');
  }
@@ -3458,7 +3464,9 @@
  document.getElementById('evKpiSalary').textContent = formatVND(customSal);
  document.getElementById('evKpiIncome').textContent = formatVND(pSing + pTeach + customSal);
 
+ const todayIso = formatDateISO(new Date());
  const list = state.events
+ .filter(e => !(String(e.id || '').startsWith('CALSK-') && String(e.date || '') < todayIso && e.status === 'Đã hoàn thành'))
  .filter(e => statusFilter === 'ALL' || e.status === statusFilter)
  .filter(e => {
  if (catFilter === 'ALL') return true;
