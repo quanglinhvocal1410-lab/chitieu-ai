@@ -3971,6 +3971,15 @@
          }
       }
 
+      async function cancelEvent(id) {
+         const ev = state.events.find(e => e.id === id);
+         if (!ev) return;
+         ev.status = 'Đã hủy';
+         saveState(); renderAll();
+         showToast(`Đã đánh dấu hủy show "${ev.name}".`, 'info');
+         if (hasGasBridge() || state.apiUrl) await postToApi({action: 'update_event_status', id, status: 'Đã hủy'});
+      }
+
       async function deleteEvent(id) {
          state.events = state.events.filter(e => e.id !== id);
          saveState(); renderAll();
@@ -4125,21 +4134,26 @@
             }
          });
 
-         // Giữ nguyên số Kế hoạch cho cả tháng đang chọn (bao gồm cả buổi đã diễn & buổi sắp diễn ra, trừ Đã hủy)
-         const monthEvents = state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy');
+         // Thống kê cả tháng (từ ngày 1 đến cuối tháng), nhưng Thu dự kiến Đi hát chỉ tính các show Sắp diễn ra (không cộng lại show đã đi hát hoặc đã hủy)
+         const monthAllEvents = state.events.filter(e => String(e.date || '').startsWith(curM));
          const upcoming = state.events.filter(e => e.status === 'Sắp diễn ra').sort((a, b) => a.date.localeCompare(b.date));
 
-         let expSing = 0, expSingTotalCnt = 0, expSingDoneCnt = 0, expSingRemainCnt = 0;
+         let expSing = 0, expSingTotalCnt = 0, expSingDoneCnt = 0, expSingCancelledCnt = 0, expSingRemainCnt = 0;
          let expTeach = 0, expTeachCnt = 0;
-         monthEvents.forEach(ev => {
+         monthAllEvents.forEach(ev => {
             const c = inferEventCategory(ev);
             if (String(ev.type || '').includes('Thu')) {
                if (c === 'Đi hát') {
-                  expSing += Number(ev.amount || 0);
                   expSingTotalCnt++;
-                  if (ev.status === 'Đã hoàn thành') expSingDoneCnt++;
-                  else expSingRemainCnt++;
-               } else if (c === 'Đi dạy') {
+                  if (ev.status === 'Đã hoàn thành') {
+                     expSingDoneCnt++;
+                  } else if (ev.status === 'Đã hủy') {
+                     expSingCancelledCnt++;
+                  } else {
+                     expSing += Number(ev.amount || 0);
+                     expSingRemainCnt++;
+                  }
+               } else if (c === 'Đi dạy' && ev.status !== 'Đã hủy') {
                   expTeach += Number(ev.amount || 0);
                   if (Number(ev.amount || 0) > 0) expTeachCnt++;
                }
@@ -4151,7 +4165,7 @@
 
          setMoney('customExpectedSalaryInput', customSalary);
          document.getElementById('kpiExpSing').textContent = formatVND(expSing);
-         document.getElementById('kpiExpSingMeta').textContent = `Tháng ${curM.split('-')[1]}: ${expSingTotalCnt} show (Đã diễn: ${expSingDoneCnt} • Còn: ${expSingRemainCnt})`;
+         document.getElementById('kpiExpSingMeta').textContent = `T${curM.split('-')[1]}: ${expSingTotalCnt} show (Nhận tiền: ${expSingDoneCnt} • Huỷ: ${expSingCancelledCnt} • Sắp tới: ${expSingRemainCnt})`;
          document.getElementById('kpiExpTeach').textContent = formatVND(expTeach);
          document.getElementById('kpiExpTeachMeta').textContent = `Tháng ${curM.split('-')[1]}: ${expTeachCnt} khóa theo kế hoạch`;
          document.getElementById('kpiTotalExpectedIncome').textContent = formatVND(totalExpected);
@@ -5158,29 +5172,40 @@
       function renderEventsTab() {
          const statusFilter = document.getElementById('filterEventStatus').value;
          const catFilter = document.getElementById('filterEventCategory').value || 'ALL';
-         let pSing = 0, pSingCnt = 0, pTeach = 0, pTeachCnt = 0;
+         let pSing = 0, totalSingCnt = 0, doneSingCnt = 0, cancelledSingCnt = 0, upcomingSingCnt = 0;
+         let pTeach = 0, pTeachCnt = 0;
 
          const curM = state.selectedMonth;
-         state.events.filter(e => String(e.date || '').startsWith(curM) && e.status !== 'Đã hủy').forEach(e => {
+         state.events.filter(e => String(e.date || '').startsWith(curM)).forEach(e => {
             const amt = Number(e.amount || 0);
             const cat = inferEventCategory(e);
             if (String(e.type || '').includes('Thu')) {
-               if (cat === 'Đi hát') {pSing += amt; pSingCnt++;}
-               else if (cat === 'Đi dạy') {pTeach += amt; if (amt > 0) pTeachCnt++;}
+               if (cat === 'Đi hát') {
+                  totalSingCnt++;
+                  if (e.status === 'Đã hoàn thành') {
+                     doneSingCnt++;
+                  } else if (e.status === 'Đã hủy') {
+                     cancelledSingCnt++;
+                  } else {
+                     pSing += amt;
+                     upcomingSingCnt++;
+                  }
+               } else if (cat === 'Đi dạy' && e.status !== 'Đã hủy') {
+                  pTeach += amt;
+                  if (amt > 0) pTeachCnt++;
+               }
             }
          });
 
          const customSal = Number(state.customExpectedSalary || 0);
          document.getElementById('evKpiSing').textContent = formatVND(pSing);
-         document.getElementById('evKpiSingSub').textContent = `${pSingCnt} show sắp tới`;
+         document.getElementById('evKpiSingSub').textContent = `Tổng ${totalSingCnt} show • Nhận tiền: ${doneSingCnt} • Huỷ: ${cancelledSingCnt} • Sắp tới: ${upcomingSingCnt}`;
          document.getElementById('evKpiTeach').textContent = formatVND(pTeach);
          document.getElementById('evKpiTeachSub').textContent = `${pTeachCnt} khóa dạy sắp tới`;
          document.getElementById('evKpiSalary').textContent = formatVND(customSal);
          document.getElementById('evKpiIncome').textContent = formatVND(pSing + pTeach + customSal);
 
-         const todayIso = formatDateISO(new Date());
          const list = state.events
-            .filter(e => !(String(e.id || '').startsWith('CALSK-') && String(e.date || '') < todayIso && e.status === 'Đã hoàn thành'))
             .filter(e => statusFilter === 'ALL' || e.status === statusFilter)
             .filter(e => {
                if (catFilter === 'ALL') return true;
@@ -5202,18 +5227,20 @@
          document.getElementById('eventsListContainer').innerHTML = list.length
             ? list.map(ev => {
                const done = ev.status === 'Đã hoàn thành';
+               const cancelled = ev.status === 'Đã hủy';
+               const statusPill = done ? 'pill-green' : cancelled ? 'pill-red' : 'pill-slate';
                const cat = inferEventCategory(ev);
                return `
- <div class="event-item inc ${done ? 'done' : ''}">
+ <div class="event-item inc ${done || cancelled ? 'done' : ''}">
  <div>
  <strong>${ev.name}</strong>
  <span class="pill ${cat === 'Đi hát' ? 'pill-green' : 'pill-blue'}">${cat}</span>
- <span class="pill ${done ? 'pill-green' : 'pill-slate'}">${ev.status}</span>
+ <span class="pill ${statusPill}">${ev.status}</span>
  <div class="card-sub">${ev.date} • ${ev.note || ''}</div>
  </div>
  <div class="flex-row">
- <strong class="text-green">${ev.amount > 0 ? '+' + formatVND(ev.amount) : 'Theo khóa'}</strong>
- ${!done ? `<button type="button" class="btn btn-primary btn-sm complete-ev-btn" data-complete-ev="${ev.id}">+ Chốt vào Sổ</button>` : ''}
+ <strong class="${cancelled ? 'text-muted' : 'text-green'}" style="${cancelled ? 'text-decoration:line-through;' : ''}">${ev.amount > 0 ? '+' + formatVND(ev.amount) : 'Theo khóa'}</strong>
+ ${!done && !cancelled ? `<button type="button" class="btn btn-primary btn-sm complete-ev-btn" data-complete-ev="${ev.id}">+ Chốt vào Sổ</button><button type="button" class="btn btn-outline btn-sm cancel-ev-btn" data-cancel-ev="${ev.id}">Huỷ show</button>` : ''}
  <button type="button" class="btn btn-outline btn-sm del-ev-btn" data-del-ev="${ev.id}">Xóa</button>
  </div>
  </div>
@@ -5646,6 +5673,8 @@
          document.getElementById('eventsListContainer').addEventListener('click', e => {
             const doneBtn = e.target.closest('.complete-ev-btn');
             if (doneBtn) return completeEventAndConvert(doneBtn.dataset.completeEv);
+            const cancelBtn = e.target.closest('.cancel-ev-btn');
+            if (cancelBtn) return cancelEvent(cancelBtn.dataset.cancelEv);
             const delBtn = e.target.closest('.del-ev-btn');
             if (delBtn) deleteEvent(delBtn.dataset.delEv);
          });

@@ -1848,13 +1848,11 @@ function syncCalendarIncome_(options) {
     } else if (opts.month && /^\d{4}-\d{2}$/.test(String(opts.month).trim())) {
       const mStr = String(opts.month).trim();
       const mp = mStr.split('-').map(Number);
-      rangeStart = (mStr === curMonthStr)
-        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)
-        : new Date(mp[0], mp[1] - 1, 1, 0, 0, 0);
+      rangeStart = new Date(mp[0], mp[1] - 1, 1, 0, 0, 0);
       rangeEnd = new Date(mp[0], mp[1], 0, 23, 59, 59);
       summary.monthKey = mStr;
     } else {
-      rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      rangeStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
       rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
       summary.monthKey = curMonthStr;
     }
@@ -1890,23 +1888,6 @@ function syncCalendarIncome_(options) {
     const existingTxIds = getExistingTransactionIds_();
     const evSheet = ensureEventsSheet_();
     let evValues = evSheet.getDataRange().getValues();
-
-    // Xóa các ngày đã đồng bộ trước hôm nay khỏi KeHoach_SuKien (chỉ hiển thị từ hôm nay đến hết tháng)
-    for (let i = evValues.length - 1; i >= 1; i--) {
-      const sid = String(evValues[i][0] || '').trim();
-      if (!sid.startsWith('CALSK-')) continue;
-      const evDateStr = fastDateVN_(evValues[i][1]);
-      const evStatus = String(evValues[i][5] || '');
-      const corrTxId = sid.replace(/^CALSK-/, 'CAL-');
-      if (evDateStr && evDateStr < todayStr && (evStatus === 'Đã hoàn thành' || existingTxIds[corrTxId])) {
-        evSheet.deleteRow(i + 1);
-        summary.removedPastCount++;
-      }
-    }
-
-    if (summary.removedPastCount > 0) {
-      evValues = evSheet.getDataRange().getValues();
-    }
 
     const skRowMap = {};
     for (let i = 1; i < evValues.length; i++) {
@@ -1954,9 +1935,9 @@ function syncCalendarIncome_(options) {
       const targetStatus = (isCompleted || existingTxIds[txId]) ? 'Đã hoàn thành' : 'Sắp diễn ra';
       const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
 
-      // 1. Chỉ lưu/hiển thị lịch dự kiến từ hôm nay trở đi trong KeHoach_SuKien;
-      //    các ngày trước hôm nay đã đồng bộ sẽ không giữ lại trong danh sách dự kiến.
-      const keepInSchedule = parsed.date >= todayStr && (syncUpcoming || isCompleted);
+      // 1. Lưu/cập nhật toàn bộ lịch từ ngày 1 đến cuối tháng trong KeHoach_SuKien
+      //    (kể cả các show đã đi hát để tổng hợp số show, show hủy, show đã nhận tiền).
+      const keepInSchedule = Boolean(syncUpcoming || isCompleted);
       if (keepInSchedule) {
         if (existingSk) {
           evSheet.getRange(existingSk.rowIndex, 2, 1, 7).setValues([[
@@ -1985,14 +1966,12 @@ function syncCalendarIncome_(options) {
         }
 
         summary.plannedSingMonthCount++;
-        summary.plannedSingMonthAmount += parsed.amount;
         if (targetStatus === 'Sắp diễn ra') {
+          summary.plannedSingMonthAmount += parsed.amount;
           summary.upcomingSyncedCount++;
           summary.upcomingSingCount++;
           summary.upcomingSingAmount += parsed.amount;
         }
-      } else if (existingSk && parsed.date < todayStr && (isCompleted || existingTxIds[txId])) {
-        // Nếu vẫn còn sót dòng cũ trước hôm nay thì đánh dấu để bỏ qua
       }
 
       // 2. Qua ngày/giờ đi hát -> tự động đưa sang thực tế thu (GiaoDich) nếu chưa có mã txId
