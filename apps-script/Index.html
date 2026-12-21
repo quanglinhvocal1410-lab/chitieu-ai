@@ -1468,15 +1468,14 @@
             width: 100%;
          }
 
-         .grid-5 {
-         display: grid;
-         grid-template-columns: repeat(5, minmax(0, 1fr));
-         gap: 12px;
-      }
-
-      .grid-4 {
+         .grid-5,
+         .grid-4 {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
+         }
+
+         .grid-5 > :last-child {
+            grid-column: 1 / -1;
          }
 
          .kpi-value {
@@ -1504,13 +1503,8 @@
       }
 
       @media (max-width: 400px) {
-         .grid-5 {
-         display: grid;
-         grid-template-columns: repeat(5, minmax(0, 1fr));
-         gap: 12px;
-      }
-
-      .grid-4 {
+         .grid-5,
+         .grid-4 {
             grid-template-columns: 1fr;
          }
       }
