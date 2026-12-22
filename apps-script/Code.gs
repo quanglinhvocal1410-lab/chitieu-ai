@@ -2002,16 +2002,14 @@ function syncCalendarIncome_(options) {
         return;
       }
 
-      const isCompleted = parsed.isAllDay
-        ? (parsed.date < todayStr || (parsed.date === todayStr && (forceIncludeToday || (!autoMode && currentHour >= 21))))
-        : (parsed.endTime.getTime() <= now.getTime() || (forceIncludeToday && parsed.date === todayStr));
-
-      const targetStatus = (isCompleted || existingTxIds[txId]) ? 'Đã hoàn thành' : 'Sắp diễn ra';
+      // Chỉ đánh dấu Đã hoàn thành nếu người dùng đã tự Chốt vào Sổ (có txId trong GiaoDich hoặc đã lưu Đã hoàn thành)
+      const isAlreadySettled = Boolean(existingTxIds[txId]) || Boolean(existingSk && existingSk.status === 'Đã hoàn thành');
+      const targetStatus = isAlreadySettled ? 'Đã hoàn thành' : 'Sắp diễn ra';
       const skNote = parsed.timeLabel ? ('Google Calendar • ' + parsed.timeLabel) : 'Google Calendar';
 
-      // 1. Lưu/cập nhật toàn bộ lịch từ ngày 1 đến cuối tháng trong KeHoach_SuKien
-      //    (kể cả các show đã đi hát để tổng hợp số show, show hủy, show đã nhận tiền).
-      const keepInSchedule = Boolean(syncUpcoming || isCompleted);
+      // 1. Lưu/cập nhật toàn bộ lịch dự kiến từ ngày 1 đến cuối tháng trong KeHoach_SuKien
+      //    Giữ riêng lịch dự kiến để người dùng tự bấm "+ Chốt vào Sổ" khi nhận tiền hoặc "Huỷ show".
+      const keepInSchedule = Boolean(syncUpcoming || isAlreadySettled || parsed.date);
       if (keepInSchedule) {
         if (existingSk) {
           evSheet.getRange(existingSk.rowIndex, 2, 1, 7).setValues([[
@@ -2045,36 +2043,6 @@ function syncCalendarIncome_(options) {
           summary.upcomingSyncedCount++;
           summary.upcomingSingCount++;
           summary.upcomingSingAmount += parsed.amount;
-        }
-      }
-
-      // 2. Qua ngày/giờ đi hát -> tự động đưa sang thực tế thu (GiaoDich) nếu chưa có mã txId
-      if (isCompleted && recordPast) {
-        const alreadyRecorded = Boolean(existingTxIds[txId]) || (autoMode && Boolean(syncedHistorySet[txId]));
-        if (!alreadyRecorded) {
-          const notePrefix = parsed.timeLabel ? ('[Lịch ' + parsed.timeLabel + '] ') : '[Lịch] ';
-          const txRes = addTransaction_({
-            id: txId,
-            date: parsed.date,
-            type: 'Thu nhập',
-            category: parsed.category,
-            amount: parsed.amount,
-            note: notePrefix + parsed.title,
-            source: 'Google Calendar'
-          });
-
-          existingTxIds[txId] = true;
-          if (!syncedHistorySet[txId]) {
-            syncedHistory.push(txId);
-            syncedHistorySet[txId] = true;
-            historyChanged = true;
-          }
-
-          summary.addedCount++;
-          summary.addedTotalAmount += parsed.amount;
-          summary.addedSingCount++;
-          summary.addedSingAmount += parsed.amount;
-          summary.addedTransactions.push(txRes.transaction);
         }
       }
     });
