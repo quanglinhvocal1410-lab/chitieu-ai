@@ -2618,8 +2618,8 @@
                <div>
                   <div class="card-title" style="color:var(--indigo-title);">🔮 Kế Hoạch Thu Tháng vs. Thực Tế Thu (Đi
                      hát • Đi dạy • Lương)</div>
-                  <div class="card-sub">Đồng bộ lịch <strong>Đi hát cả tháng</strong> để theo dõi kế hoạch; tự bấm
-                     <strong>+ Chốt vào Sổ</strong> khi nhận tiền để đưa vào Thực tế thu.</div>
+                  <div class="card-sub">Đồng bộ lịch <strong>Đi hát cả tháng</strong> để theo dõi kế hoạch thu; tự ghi
+                     Thu thực tế ở menu <strong>Giao dịch</strong> khi nhận tiền để tránh trùng.</div>
                </div>
                <div class="flex-row">
                   <span class="pill pill-indigo" style="font-size:13px;padding:6px 12px;">Tổng Kế Hoạch Tháng: <strong
@@ -3011,9 +3011,7 @@
             <div class="flex-between">
                <div>
                   <div class="card-title">Danh sách lịch Diễn, Dạy & Sự kiện theo dõi</div>
-                  <div class="card-sub">Bấm "Chốt vào Sổ" khi đã thực thu tiền: khoản thu tự hiện ngay trong menu
-                     <strong>Giao dịch</strong> (nguồn <em>Chốt sổ dạy nhạc / đi hát</em>).
-                  </div>
+                  <div class="card-sub">Mục này chỉ theo dõi <strong>Kế hoạch thu</strong> (tổng show, đã xong, huỷ) — bạn tự ghi Thu thực tế ở menu <strong>Giao dịch</strong> khi nhận tiền. Hệ thống tự đối chiếu để báo nếu đã có trong Giao dịch.</div>
                </div>
                <div class="flex-row">
                   <select id="filterEventCategory" class="input" style="width:auto;">
@@ -3984,6 +3982,41 @@
          return t.type === 'Thu nhập' && (t.category === 'Đi dạy' || /dạy nhạc/i.test(String(t.source || '')));
       }
       let highlightTxId = '';
+
+      async function markEventDone(id) {
+         const ev = state.events.find(e => e.id === id);
+         if (!ev) return;
+         ev.status = 'Đã hoàn thành';
+         saveState(); renderAll();
+         showToast(`✔ Đã đánh dấu hoàn thành "${ev.name}" (chỉ cập nhật Lịch kế hoạch, không ghi trùng vào Giao dịch).`, 'ok');
+         if (hasGasBridge() || state.apiUrl) await postToApi({action: 'update_event_status', id, status: 'Đã hoàn thành'});
+      }
+
+      function findMatchingActualTx(ev) {
+         if (!ev) return null;
+         const evId = String(ev.id || '');
+         const calTxId = evId.indexOf('CALSK-') === 0 ? evId.replace(/^CALSK-/, 'CAL-') : '';
+         const chotTxId = 'CHOT-' + evId;
+         const cat = inferEventCategory(ev);
+         const amt = Number(ev.amount || 0);
+         const evNameClean = String(ev.name || '').toLowerCase().replace(/\([^)]*\)/g, '').trim();
+         const evTime = ev.date ? new Date(ev.date + 'T00:00:00').getTime() : 0;
+
+         return (state.transactions || []).find(t => {
+            if (t.type !== 'Thu nhập') return false;
+            const tid = String(t.id || '');
+            if ((calTxId && tid === calTxId) || tid === chotTxId) return true;
+            if (amt > 0 && Number(t.amount || 0) === amt && t.category === cat) {
+               const tTime = t.date ? new Date(t.date + 'T00:00:00').getTime() : 0;
+               const diffDays = (tTime - evTime) / 86400000;
+               if (diffDays >= -2 && diffDays <= 15) {
+                  const noteLower = String(t.note || '').toLowerCase();
+                  if (!evNameClean || noteLower.includes(evNameClean) || t.date === ev.date) return true;
+               }
+            }
+            return false;
+         }) || null;
+      }
 
       async function completeEventAndConvert(id) {
          const ev = state.events.find(e => e.id === id);
@@ -5300,17 +5333,22 @@
                const cancelled = ev.status === 'Đã hủy';
                const statusPill = done ? 'pill-green' : cancelled ? 'pill-red' : 'pill-slate';
                const cat = inferEventCategory(ev);
+               const matchedTx = findMatchingActualTx(ev);
+               const txMatchBadge = matchedTx
+                  ? `<span class="pill pill-green" title="Đã có trong Giao dịch ngày ${matchedTx.date}: ${matchedTx.note || ''}">✔ Đã có trong Giao dịch (${matchedTx.date})</span>`
+                  : '';
                return `
  <div class="event-item inc ${done || cancelled ? 'done' : ''}">
  <div>
  <strong>${ev.name}</strong>
  <span class="pill ${cat === 'Đi hát' ? 'pill-green' : 'pill-blue'}">${cat}</span>
  <span class="pill ${statusPill}">${ev.status}</span>
+ ${txMatchBadge}
  <div class="card-sub">${ev.date} • ${ev.note || ''}</div>
  </div>
  <div class="flex-row">
  <strong class="${cancelled ? 'text-muted' : 'text-green'}" style="${cancelled ? 'text-decoration:line-through;' : ''}">${ev.amount > 0 ? '+' + formatVND(ev.amount) : 'Theo khóa'}</strong>
- ${!done && !cancelled ? `<button type="button" class="btn btn-primary btn-sm complete-ev-btn" data-complete-ev="${ev.id}">+ Chốt vào Sổ</button><button type="button" class="btn btn-outline btn-sm cancel-ev-btn" data-cancel-ev="${ev.id}">Huỷ show</button>` : ''}
+ ${!done && !cancelled ? `<button type="button" class="btn btn-outline btn-sm mark-done-ev-btn" data-done-ev="${ev.id}">✔ Đã xong</button><button type="button" class="btn btn-outline btn-sm cancel-ev-btn" data-cancel-ev="${ev.id}">Huỷ show</button>` : ''}
  <button type="button" class="btn btn-outline btn-sm del-ev-btn" data-del-ev="${ev.id}">Xóa</button>
  </div>
  </div>
@@ -5802,8 +5840,8 @@
          document.getElementById('filterEventStatus').addEventListener('change', renderEventsTab);
          document.getElementById('filterEventCategory').addEventListener('change', renderEventsTab);
          document.getElementById('eventsListContainer').addEventListener('click', e => {
-            const doneBtn = e.target.closest('.complete-ev-btn');
-            if (doneBtn) return completeEventAndConvert(doneBtn.dataset.completeEv);
+            const doneBtn = e.target.closest('.mark-done-ev-btn');
+            if (doneBtn) return markEventDone(doneBtn.dataset.doneEv);
             const cancelBtn = e.target.closest('.cancel-ev-btn');
             if (cancelBtn) return cancelEvent(cancelBtn.dataset.cancelEv);
             const delBtn = e.target.closest('.del-ev-btn');
