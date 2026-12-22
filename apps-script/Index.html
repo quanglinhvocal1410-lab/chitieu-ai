@@ -3218,8 +3218,8 @@
                   <div class="field"><label>Thành tiền (VNĐ)</label><input type="text" inputmode="numeric"
                         id="invAmount" class="input text-right money-input" placeholder="Tự tính = SL × Đơn giá"
                         autocomplete="off" style="font-weight:800;" /></div>
-                  <div class="field"><label>Giá trị hiện tại (tuỳ chọn)</label><input type="text" inputmode="numeric"
-                        id="invCurrent" class="input text-right money-input" placeholder="Để trống nếu chưa biết"
+                  <div class="field"><label>Đơn giá hiện tại (tuỳ chọn)</label><input type="text" inputmode="numeric"
+                        id="invCurrent" class="input text-right money-input" placeholder="Đơn giá × SL = Thành tiền"
                         autocomplete="off" /></div>
                   <div class="field"><label>Ghi chú</label><input type="text" id="invNote" class="input"
                         placeholder="VD: Mua tại PNJ, tích luỹ quỹ dự phòng" /></div>
@@ -3273,7 +3273,7 @@
                         <th>Tên / Mã</th>
                         <th class="text-right">Số lượng</th>
                         <th class="text-right">Số tiền</th>
-                        <th class="text-right">Giá trị hiện tại</th>
+                        <th class="text-right">Đơn giá hiện tại / Thành tiền</th>
                         <th class="text-center">Trạng thái</th>
                         <th class="text-center">Thao tác</th>
                      </tr>
@@ -3481,6 +3481,15 @@
       let txSort = {col: 'date', dir: 'desc'};
       let recognition = null;
       let isListening = false;
+
+      function getInvCurrentTotal(item) {
+         if (!item) return 0;
+         const hasCur = item.currentValue !== null && item.currentValue !== undefined && item.currentValue !== '';
+         if (!hasCur) return Number(item.amount || 0);
+         const curUnit = Number(item.currentValue || 0);
+         const qty = Number(item.quantity || 0);
+         return qty > 0 ? curUnit * qty : curUnit;
+      }
 
       function hasGasBridge() {
          return typeof google !== 'undefined' && google.script && google.script.run;
@@ -4225,10 +4234,7 @@
          });
 
          const boughtInv = (state.investments || []).filter(i => i.status !== 'Dự kiến');
-         const savingsTotal = boughtInv.reduce((sum, i) => {
-            const hasCur = i.currentValue !== null && i.currentValue !== undefined && i.currentValue !== '';
-            return sum + Number(hasCur ? i.currentValue : (i.amount || 0));
-         }, 0);
+         const savingsTotal = boughtInv.reduce((sum, i) => sum + getInvCurrentTotal(i), 0);
 
          const totalDebt = Number(state.totalDebt || 0);
          setMoney('totalDebtInput', totalDebt);
@@ -5381,7 +5387,7 @@
 
          const totalBought = sum(bought);
          const withCur = bought.filter(i => i.currentValue !== null && i.currentValue !== undefined && i.currentValue !== '');
-         const curVal = withCur.reduce((s, i) => s + Number(i.currentValue || 0), 0) + sum(bought.filter(i => !withCur.includes(i)));
+         const curVal = bought.reduce((s, i) => s + getInvCurrentTotal(i), 0);
          const pl = curVal - totalBought;
          document.getElementById('invKpiTotal').textContent = formatVND(totalBought);
          document.getElementById('invKpiTotalSub').innerHTML = withCur.length
@@ -5421,11 +5427,17 @@
             .filter(i => fa === 'ALL' || i.assetType === fa)
             .filter(i => fs === 'ALL' || (fs === 'Dự kiến' ? i.status === 'Dự kiến' : i.status !== 'Dự kiến'))
             .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-         document.getElementById('invListSub').textContent = `${shown.length} khoản • Tổng ${formatVND(sum(shown))} • Sửa "Giá trị hiện tại" ngay trong bảng để theo dõi lãi / lỗ`;
+         document.getElementById('invListSub').textContent = `${shown.length} khoản • Tổng ${formatVND(sum(shown))} • Nhập "Đơn giá hiện tại" (tự nhân × Số lượng ra Thành tiền) để theo dõi lãi / lỗ`;
          document.getElementById('invTableBody').innerHTML = shown.length
             ? shown.map(i => {
                const isPlan = i.status === 'Dự kiến';
-               const cur = (i.currentValue === null || i.currentValue === undefined || i.currentValue === '') ? '' : fmtMoney(i.currentValue);
+               const hasCur = i.currentValue !== null && i.currentValue !== undefined && i.currentValue !== '';
+               const cur = hasCur ? fmtMoney(i.currentValue) : '';
+               const curTotal = getInvCurrentTotal(i);
+               const qtyNum = Number(i.quantity || 0);
+               const curSubHtml = hasCur
+                  ? `<div class="card-sub" style="margin-top:3px;">${qtyNum > 0 ? `${qtyNum.toLocaleString('vi-VN')} × ${cur} = ` : ''}<strong>${formatVND(curTotal)}</strong></div>`
+                  : '';
                return `
  <tr>
  <td style="white-space:nowrap;">${i.date}</td>
@@ -5433,7 +5445,7 @@
  <td>${i.name || '-'}${i.note ? `<div class="card-sub">${i.note}</div>` : ''}</td>
  <td class="text-right" style="white-space:nowrap;">${i.quantity ? Number(i.quantity).toLocaleString('vi-VN') + ' ' + (i.unit || '') : '-'}</td>
  <td class="text-right" style="font-weight:700;white-space:nowrap;">${formatVND(i.amount)}</td>
- <td class="text-right"><input type="text" inputmode="numeric" class="input text-right money-input inv-cur-input" data-inv-id="${i.id}" value="${cur}" placeholder="—" style="width:130px;display:inline-block;" /></td>
+ <td class="text-right"><input type="text" inputmode="numeric" class="input text-right money-input inv-cur-input" data-inv-id="${i.id}" value="${cur}" placeholder="Đơn giá..." style="width:130px;display:inline-block;" />${curSubHtml}</td>
  <td class="text-center"><span class="pill ${isPlan ? 'pill-slate' : 'pill-green'}">${isPlan ? 'Dự kiến' : 'Đã mua'}</span></td>
  <td class="text-center">
  <div class="tx-actions" style="justify-content:center;">
