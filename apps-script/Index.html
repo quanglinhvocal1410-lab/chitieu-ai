@@ -5356,7 +5356,7 @@
          }).join('');
 
          document.getElementById('weeklyReportPreview').innerHTML = `
- <div class="flex-between"><span>Tháng đang xem:</span><strong>${curM}</strong></div>
+ <div class="flex-between"><span>Tháng đang xem:</span><strong>${curM.split('-').reverse().join('/')}</strong></div>
  <div class="flex-between"><span>Tổng Thu thực tế:</span><strong class="text-green">${formatVND(mInc)}</strong></div>
  <div class="flex-between"><span>Tổng Chi thực tế:</span><strong class="text-red">${formatVND(mExp)}</strong></div>
  `;

@@ -852,6 +852,19 @@ function checkBudgetAndAlert_(focusCategory, monthKey, latestTx, forceSend) {
  * ============================================================================
  */
 
+function formatDateDDMMYYYY_(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, TIMEZONE, 'dd/MM/yyyy');
+  }
+  const s = String(val || '').trim();
+  if (!s) return '';
+  const mFull = s.match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);
+  if (mFull) return mFull[3] + '/' + mFull[2] + '/' + mFull[1] + mFull[4];
+  const mMonth = s.match(/^(\d{4})-(\d{2})$/);
+  if (mMonth) return mMonth[2] + '/' + mMonth[1];
+  return s;
+}
+
 function sendWeeklyReport() {
   const config = getConfig_();
   if (config.BaoCaoTuan === 'TAT') return;
@@ -864,11 +877,15 @@ function sendWeeklyReport() {
   const nextWeekEnd = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
   const startStr = formatDate_(weekAgo);
   const endStr = formatDate_(now);
+  const startVN = formatDateDDMMYYYY_(weekAgo);
+  const endVN = formatDateDDMMYYYY_(now);
   const nextWeekEndStr = formatDate_(nextWeekEnd);
 
   const curMonth = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM');
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevMonth = Utilities.formatDate(prevDate, TIMEZONE, 'yyyy-MM');
+  const curMonthVN = formatDateDDMMYYYY_(curMonth);
+  const prevMonthVN = formatDateDDMMYYYY_(prevMonth);
 
   const transactions = getTransactions_();
   const budgets = getBudgets_();
@@ -944,7 +961,7 @@ function sendWeeklyReport() {
   const eventRows = upcomingEvents.map(ev => {
     const color = ev.type.indexOf('Thu') !== -1 ? '#059669' : (ev.type.indexOf('Chi') !== -1 ? '#dc2626' : '#374151');
     const amtStr = ev.amount > 0 ? formatVND_(ev.amount) : '-';
-    return '<tr><td style="padding:8px;border-bottom:1px solid #eee;white-space:nowrap;">' + ev.date + '</td>' +
+    return '<tr><td style="padding:8px;border-bottom:1px solid #eee;white-space:nowrap;">' + formatDateDDMMYYYY_(ev.date) + '</td>' +
       '<td style="padding:8px;border-bottom:1px solid #eee;"><strong>' + ev.name + '</strong>' + (ev.note ? '<br/><span style="color:#6b7280;font-size:12px;">' + ev.note + '</span>' : '') + '</td>' +
       '<td style="padding:8px;border-bottom:1px solid #eee;">' + ev.type + '</td>' +
       '<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;color:' + color + ';">' + amtStr + '</td></tr>';
@@ -954,7 +971,7 @@ function sendWeeklyReport() {
     '<div style="font-family:Arial,sans-serif;max-width:660px;margin:auto;color:#1f2937;">' +
     '<div style="background:#0f766e;color:#fff;padding:20px 24px;border-radius:10px 10px 0 0;">' +
     '<h2 style="margin:0;font-size:20px;">📊 Báo Cáo Chi Tiêu Tuần, So Sánh Tháng & Sự Kiện Tuần Tới</h2>' +
-    '<p style="margin:4px 0 0;opacity:0.9;font-size:13px;">Kỳ báo cáo tuần: ' + startStr + ' đến ' + endStr + '</p>' +
+    '<p style="margin:4px 0 0;opacity:0.9;font-size:13px;">Kỳ báo cáo tuần: ' + startVN + ' đến ' + endVN + '</p>' +
     '</div>' +
     '<div style="border:1px solid #e5e7eb;border-top:none;padding:22px 24px;border-radius:0 0 10px 10px;">' +
     '<h3 style="margin-top:0;color:#0f766e;">1. Tổng kết 7 ngày qua</h3>' +
@@ -971,16 +988,16 @@ function sendWeeklyReport() {
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Danh mục chi (Tuần)</th>' +
     '<th style="padding:8px;text-align:right;">Số tiền</th><th style="padding:8px;text-align:right;">Tỷ trọng</th></tr></thead>' +
     '<tbody>' + weekCatRows + '</tbody></table>' +
-    '<h3 style="color:#0f766e;">2. So sánh Thu - Chi hằng tháng (' + curMonth + ' vs ' + prevMonth + ')</h3>' +
+    '<h3 style="color:#0f766e;">2. So sánh Thu - Chi hằng tháng (' + curMonthVN + ' vs ' + prevMonthVN + ')</h3>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Chỉ tiêu</th>' +
-    '<th style="padding:8px;text-align:right;">Tháng ' + prevMonth + '</th><th style="padding:8px;text-align:right;">Tháng ' + curMonth + '</th></tr></thead><tbody>' +
+    '<th style="padding:8px;text-align:right;">Tháng ' + prevMonthVN + '</th><th style="padding:8px;text-align:right;">Tháng ' + curMonthVN + '</th></tr></thead><tbody>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;">Tổng Thu</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevInc) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#059669;font-weight:bold;">' + formatVND_(curInc) + '</td></tr>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;">Tổng Chi</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevExp) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#dc2626;font-weight:bold;">' + formatVND_(curExp) + '</td></tr>' +
     '<tr><td style="padding:8px;border-bottom:1px solid #eee;"><strong>Chênh lệch (Tiết kiệm)</strong></td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">' + formatVND_(prevNet) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right;font-weight:bold;">' + formatVND_(curNet) + '</td></tr>' +
     '<tr><td style="padding:8px;">Biến động chi so với tháng trước</td><td colspan="2" style="padding:8px;text-align:right;font-weight:bold;">' + expDiffPct + '</td></tr>' +
     '</tbody></table>' +
-    '<h3 style="color:#0f766e;">3. Tình hình hạn mức tháng ' + curMonth + '</h3>' +
+    '<h3 style="color:#0f766e;">3. Tình hình hạn mức tháng ' + curMonthVN + '</h3>' +
     '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">' +
     '<thead><tr style="background:#f9fafb;"><th style="padding:8px;text-align:left;">Danh mục</th>' +
     '<th style="padding:8px;text-align:right;">Đã chi</th><th style="padding:8px;text-align:right;">Hạn mức</th>' +
@@ -997,7 +1014,7 @@ function sendWeeklyReport() {
 
   MailApp.sendEmail({
     to: email,
-    subject: '📊 Báo cáo chi tiêu tuần (' + startStr + ' - ' + endStr + ') & Kế hoạch tuần tới',
+    subject: '📊 Báo cáo chi tiêu tuần (' + startVN + ' - ' + endVN + ') & Kế hoạch tuần tới',
     htmlBody: htmlBody
   });
 }
@@ -2085,7 +2102,7 @@ function scanNextWeekCalendarIncome_(refDate) {
     const nextSunEnd = new Date(nextMon.getTime() + 6 * 86400000);
     nextSunEnd.setHours(23, 59, 59, 999);
 
-    result.rangeLabel = formatDate_(nextMon) + ' đến ' + formatDate_(nextSunEnd);
+    result.rangeLabel = formatDateDDMMYYYY_(nextMon) + ' đến ' + formatDateDDMMYYYY_(nextSunEnd);
     const events = getTargetCalendar_().getEvents(nextMon, nextSunEnd);
 
     events.forEach(ev => {
@@ -2097,7 +2114,7 @@ function scanNextWeekCalendarIncome_(refDate) {
       result.grandTotal += parsed.amount;
 
       result.items.push({
-        date: parsed.date + (parsed.timeLabel ? (' ' + parsed.timeLabel) : ''),
+        date: formatDateDDMMYYYY_(parsed.date) + (parsed.timeLabel ? (' ' + parsed.timeLabel) : ''),
         title: parsed.title,
         group: parsed.category,
         amount: parsed.amount
