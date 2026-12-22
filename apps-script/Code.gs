@@ -261,6 +261,10 @@ function doPost(e) {
       const ok = deleteInvestment_(payload.id);
       return jsonResponse_({ status: ok ? 'ok' : 'not_found', id: payload.id });
     }
+    if (action === 'delete_investments') {
+      const deletedCount = deleteInvestments_(payload.ids || []);
+      return jsonResponse_({ status: 'ok', deletedCount: deletedCount, data: getFullDashboardData_({ skipCache: true }) });
+    }
 
     if (action === 'sync_calendar') {
       const sync = syncCalendarIncome_(payload);
@@ -430,24 +434,54 @@ function updateBudgets_(budgets, totalLimit) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const budgetSheet = ss.getSheetByName(SHEET_NAMES.BUDGETS);
   const data = budgetSheet.getDataRange().getValues();
+  const list = Array.isArray(budgets) ? budgets : [];
 
-  budgets.forEach(item => {
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(item.category).trim()) {
-        if (item.limit !== undefined) {
-          budgetSheet.getRange(i + 1, 2).setValue(Number(item.limit));
-        }
-        if (item.warnRatio !== undefined) {
-          budgetSheet.getRange(i + 1, 3).setValue(Number(item.warnRatio));
-        }
-        break;
+  const desiredMap = {};
+  list.forEach(item => {
+    const cat = String(item.category || '').trim();
+    if (cat) desiredMap[cat] = item;
+  });
+
+  // Xóa các hạng mục không còn trong danh sách (từ dưới lên)
+  for (let i = data.length - 1; i >= 1; i--) {
+    const rowCat = String(data[i][0] || '').trim();
+    if (!desiredMap[rowCat]) {
+      budgetSheet.deleteRow(i + 1);
+    }
+  }
+
+  // Cập nhật các hạng mục hiện có hoặc thêm mới nếu chưa tồn tại
+  const afterData = budgetSheet.getDataRange().getValues();
+  const existingRowMap = {};
+  for (let i = 1; i < afterData.length; i++) {
+    const rowCat = String(afterData[i][0] || '').trim();
+    if (rowCat) existingRowMap[rowCat] = i + 1;
+  }
+
+  list.forEach(item => {
+    const cat = String(item.category || '').trim();
+    if (!cat) return;
+    const rowIdx = existingRowMap[cat];
+    if (rowIdx) {
+      if (item.limit !== undefined) {
+        budgetSheet.getRange(rowIdx, 2).setValue(Number(item.limit));
       }
+      if (item.warnRatio !== undefined) {
+        budgetSheet.getRange(rowIdx, 3).setValue(Number(item.warnRatio));
+      }
+    } else {
+      budgetSheet.appendRow([
+        cat,
+        Number(item.limit || 0),
+        item.warnRatio !== undefined ? Number(item.warnRatio) : 0.8
+      ]);
     }
   });
 
   if (totalLimit !== undefined && Number(totalLimit) > 0) {
     upsertConfigValue_(ss, 'HanMucTongThang', Number(totalLimit), 'Tổng hạn mức chi tiêu tối đa mỗi tháng (VNĐ)');
   }
+  invalidateDashboardCache_();
   SpreadsheetApp.flush();
 }
 
@@ -1340,6 +1374,24 @@ function deleteInvestment_(id) {
     }
   }
   return false;
+}
+
+function deleteInvestments_(ids) {
+  const list = Array.isArray(ids) ? ids.map(String) : [];
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.INVEST);
+  if (!sheet || !list.length) return 0;
+  const idSet = {};
+  list.forEach(x => { idSet[x] = true; });
+  const values = sheet.getDataRange().getValues();
+  let count = 0;
+  for (let i = values.length - 1; i >= 1; i--) {
+    if (idSet[String(values[i][0])]) {
+      sheet.deleteRow(i + 1);
+      count++;
+    }
+  }
+  if (count > 0) invalidateDashboardCache_();
+  return count;
 }
 
 function getTransactions_(ssOpt) {

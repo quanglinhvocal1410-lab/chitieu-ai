@@ -3137,6 +3137,11 @@
                   </div>
                </div>
                <div class="grid-3" id="budgetRemainStrip"></div>
+               <div class="flex-row" style="gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;background:var(--surface-2);">
+                  <input type="text" id="newBudgetCatInput" class="input" placeholder="Tên hạng mục mới (VD: Học tập, Thú cưng...)" style="flex:1;min-width:170px;" />
+                  <input type="text" inputmode="numeric" id="newBudgetLimitInput" class="input text-right money-input" placeholder="Hạn mức (VNĐ)" style="width:140px;font-weight:700;" />
+                  <button type="button" id="addBudgetCatBtn" class="btn btn-outline btn-sm" style="white-space:nowrap;">+ Thêm hạng mục</button>
+               </div>
                <div id="budgetListContainer" class="stack" style="gap:10px;"></div>
             </div>
 
@@ -3250,6 +3255,7 @@
                   </div>
                </div>
                <div class="flex-row">
+                  <button type="button" id="deleteSelectedInvBtn" class="btn btn-danger btn-sm hidden" style="white-space:nowrap;">🗑️ Xóa đã chọn (0)</button>
                   <select id="invFilterAsset" class="input" style="width:auto;">
                      <option value="ALL" selected>Tất cả loại</option>
                      <option value="Vàng">🪙 Vàng</option>
@@ -3268,6 +3274,7 @@
                <table>
                   <thead>
                      <tr>
+                        <th style="width:36px;text-align:center;"><input type="checkbox" id="invSelectAll" title="Chọn tất cả" /></th>
                         <th>Ngày</th>
                         <th>Loại</th>
                         <th>Tên / Mã</th>
@@ -5326,14 +5333,18 @@
             const left = Number(b.limit || 0) - s;
             const itemCls = pct > 100 ? 'over' : pct >= 80 ? 'near' : '';
             return `
- <div class="budget-item ${itemCls}">
- <div class="flex-between">
- <div class="flex-row"><strong>${b.category}</strong><span class="pill ${pCls}">${pct > 100 ? '🚨 ' : ''}${pct}%</span></div>
- <div class="flex-row">
- <span class="card-sub">Đã chi: <strong>${formatVND(s)}</strong> /</span>
- <input type="text" inputmode="numeric" class="input text-right budget-limit-input money-input" data-idx="${i}" value="${fmtMoney(b.limit)}" style="width:130px;font-weight:700;" />
- </div>
- </div>
+            <div class="budget-item ${itemCls}">
+               <div class="flex-between">
+                  <div class="flex-row" style="flex:1;min-width:180px;">
+                     <input type="text" class="input budget-cat-input" data-idx="${i}" value="${b.category}" style="font-weight:700;min-width:140px;flex:1;max-width:280px;" />
+                     <span class="pill ${pCls}">${pct > 100 ? '🚨 ' : ''}${pct}%</span>
+                  </div>
+                  <div class="flex-row">
+                     <span class="card-sub">Đã chi: <strong>${formatVND(s)}</strong> /</span>
+                     <input type="text" inputmode="numeric" class="input text-right budget-limit-input money-input" data-idx="${i}" value="${fmtMoney(b.limit)}" style="width:130px;font-weight:700;" />
+                     <button type="button" class="btn btn-outline btn-sm del-budget-cat-btn" data-idx="${i}" title="Xóa hạng mục" style="color:var(--red);">Xóa</button>
+                  </div>
+               </div>
  <div class="progress-track"><div class="progress-fill" style="width:${Math.min(pct, 100)}%;background:${color};"></div></div>
  <div class="remain-line">
  ${left >= 0
@@ -5440,6 +5451,7 @@
                   : '';
                return `
  <tr>
+ <td class="text-center"><input type="checkbox" class="inv-row-chk" data-inv-id="${i.id}" /></td>
  <td style="white-space:nowrap;">${i.date}</td>
  <td><span class="pill" style="background:${INV_COLORS[i.assetType] || '#64748b'}22;color:${INV_COLORS[i.assetType] || 'var(--muted)'};">${i.assetType}</span></td>
  <td>${i.name || '-'}${i.note ? `<div class="card-sub">${i.note}</div>` : ''}</td>
@@ -5455,7 +5467,18 @@
  </td>
  </tr>`;
             }).join('')
-            : '<tr><td colspan="8" class="text-center" style="padding:20px;color:var(--muted);">Không có khoản tích luỹ phù hợp.</td></tr>';
+            : '<tr><td colspan="9" class="text-center" style="padding:20px;color:var(--muted);">Không có khoản tích luỹ phù hợp.</td></tr>';
+         const selAll = document.getElementById('invSelectAll');
+         if (selAll) selAll.checked = false;
+         updateInvBulkDeleteBtn();
+      }
+
+      function updateInvBulkDeleteBtn() {
+         const btn = document.getElementById('deleteSelectedInvBtn');
+         if (!btn) return;
+         const checked = document.querySelectorAll('.inv-row-chk:checked').length;
+         btn.textContent = `🗑️ Xóa đã chọn (${checked})`;
+         btn.classList.toggle('hidden', checked === 0);
       }
 
       async function addInvestment(inv) {
@@ -5491,8 +5514,30 @@
          if (hasGasBridge() || state.apiUrl) await postToApi({action: 'delete_investment', id});
       }
 
+      async function deleteMultipleInvestments(ids) {
+         if (!ids || !ids.length) return;
+         const idSet = new Set(ids.map(String));
+         state.investments = (state.investments || []).filter(i => !idSet.has(String(i.id)));
+         saveState(); renderAll();
+         showToast(`🗑️ Đã xóa ${ids.length} khoản tích luỹ.`, 'info');
+         if (hasGasBridge() || state.apiUrl) {
+            const res = await postToApi({action: 'delete_investments', ids});
+            if (res && res.data) applyServerDashboardData(res.data);
+            else {
+               for (const id of ids) await postToApi({action: 'delete_investment', id});
+            }
+         }
+      }
+
       function updateCategoryDropdown() {
-         const list = document.getElementById('txType').value === 'Thu nhập' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+         const isInc = document.getElementById('txType').value === 'Thu nhập';
+         let list = isInc ? INCOME_CATEGORIES : [...EXPENSE_CATEGORIES];
+         if (!isInc && Array.isArray(state.budgets)) {
+            state.budgets.forEach(b => {
+               const c = String(b.category || '').trim();
+               if (c && !list.includes(c)) list.push(c);
+            });
+         }
          document.getElementById('txCategory').innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
       }
 
@@ -5586,10 +5631,27 @@
             if (del) deleteInvestment(del.dataset.invId);
          });
          document.getElementById('invTableBody').addEventListener('change', e => {
+            if (e.target.classList.contains('inv-row-chk')) {
+               const all = document.querySelectorAll('.inv-row-chk');
+               const checked = document.querySelectorAll('.inv-row-chk:checked');
+               const selAll = document.getElementById('invSelectAll');
+               if (selAll) selAll.checked = all.length > 0 && all.length === checked.length;
+               updateInvBulkDeleteBtn();
+               return;
+            }
             if (!e.target.classList.contains('inv-cur-input')) return;
             const raw = e.target.value.trim();
             updateInvestment(e.target.dataset.invId, {currentValue: raw ? parseMoney(raw) : ''});
-            showToast('Đã cập nhật giá trị hiện tại.', 'ok');
+            showToast('Đã cập nhật đơn giá hiện tại.', 'ok');
+         });
+         document.getElementById('invSelectAll')?.addEventListener('change', e => {
+            document.querySelectorAll('.inv-row-chk').forEach(chk => {chk.checked = e.target.checked;});
+            updateInvBulkDeleteBtn();
+         });
+         document.getElementById('deleteSelectedInvBtn')?.addEventListener('click', () => {
+            const ids = Array.from(document.querySelectorAll('.inv-row-chk:checked')).map(c => c.dataset.invId);
+            if (!ids.length) return;
+            deleteMultipleInvestments(ids);
          });
 
          syncMonthInputsFromSelected();
@@ -5812,13 +5874,53 @@
             setMoney('totalBudgetInput', sumLimits);
          });
 
+         document.getElementById('addBudgetCatBtn')?.addEventListener('click', async () => {
+            const catEl = document.getElementById('newBudgetCatInput');
+            const limEl = document.getElementById('newBudgetLimitInput');
+            const cat = (catEl.value || '').trim();
+            if (!cat) return showToast('Vui lòng nhập tên hạng mục mới.', 'warn');
+            if (state.budgets.some(b => String(b.category).trim().toLowerCase() === cat.toLowerCase())) {
+               return showToast('Hạng mục này đã tồn tại.', 'warn');
+            }
+            const limit = Math.max(0, parseMoney(limEl.value || '0'));
+            state.budgets.push({category: cat, limit, warnRatio: 0.8});
+            const sumLimits = state.budgets.reduce((s, b) => s + Number(b.limit || 0), 0);
+            state.totalLimit = sumLimits;
+            catEl.value = '';
+            limEl.value = '';
+            saveState(); updateCategoryDropdown(); renderAll();
+            showToast(`✅ Đã thêm hạng mục "${cat}".`, 'ok');
+            if (hasGasBridge() || state.apiUrl) await postToApi({action: 'update_budgets', budgets: state.budgets, totalLimit: state.totalLimit});
+         });
+
+         document.getElementById('budgetListContainer').addEventListener('click', async e => {
+            const delBtn = e.target.closest('.del-budget-cat-btn');
+            if (!delBtn) return;
+            const idx = Number(delBtn.dataset.idx);
+            const removed = state.budgets[idx];
+            if (!removed) return;
+            state.budgets.splice(idx, 1);
+            state.totalLimit = state.budgets.reduce((s, b) => s + Number(b.limit || 0), 0);
+            saveState(); updateCategoryDropdown(); renderAll();
+            showToast(`🗑️ Đã xóa hạng mục "${removed.category}".`, 'info');
+            if (hasGasBridge() || state.apiUrl) await postToApi({action: 'update_budgets', budgets: state.budgets, totalLimit: state.totalLimit});
+         });
+
          document.getElementById('saveBudgetsBtn').addEventListener('click', async () => {
+            document.querySelectorAll('.budget-cat-input').forEach(inp => {
+               const val = (inp.value || '').trim();
+               if (val && state.budgets[Number(inp.dataset.idx)]) {
+                  state.budgets[Number(inp.dataset.idx)].category = val;
+               }
+            });
             document.querySelectorAll('.budget-limit-input').forEach(inp => {
-               state.budgets[Number(inp.dataset.idx)].limit = Math.max(0, parseMoney(inp.value));
+               if (state.budgets[Number(inp.dataset.idx)]) {
+                  state.budgets[Number(inp.dataset.idx)].limit = Math.max(0, parseMoney(inp.value));
+               }
             });
             state.totalLimit = Math.max(0, getMoney('totalBudgetInput'));
             alertDismissed = false;
-            saveState(); renderAll();
+            saveState(); updateCategoryDropdown(); renderAll();
             showToast('Đã lưu hạn mức!', 'ok');
             if (hasGasBridge() || state.apiUrl) await postToApi({action: 'update_budgets', budgets: state.budgets, totalLimit: state.totalLimit});
          });
