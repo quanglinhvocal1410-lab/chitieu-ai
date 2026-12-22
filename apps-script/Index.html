@@ -3965,7 +3965,12 @@
          state.events.push(newEv);
          saveState(); renderAll();
          if (hasGasBridge() || state.apiUrl) {
-            await postToApi({action: 'add_event', ...newEv, startTime: ev.startTime || '', syncToCalendar: ev.syncToCalendar !== false});
+            const res = await postToApi({action: 'add_event', ...newEv, startTime: ev.startTime || '', syncToCalendar: ev.syncToCalendar !== false});
+            if (res && res.event && res.event.id && res.event.id !== newEv.id) {
+               newEv.id = res.event.id;
+               saveState();
+            }
+            if (res && res.data) applyServerDashboardData(res.data);
          }
          showToast(`Đã thêm lịch "${newEv.name}" vào Thu dự kiến!`, 'ok');
       }
@@ -4009,6 +4014,10 @@
          }
          if (hasGasBridge() || state.apiUrl) {
             const res = await postToApi({action: 'complete_event', id});
+            if (res && res.status === 'not_found') {
+               showToast('⚠️ Không tìm thấy lịch trên Google Sheet để chốt sổ. Hãy bấm "Làm mới" rồi thử lại!', 'warn');
+               return;
+            }
             if (res && res.data) applyServerDashboardData(res.data);
          }
       }

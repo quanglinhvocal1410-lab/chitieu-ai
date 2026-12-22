@@ -216,7 +216,7 @@ function doPost(e) {
 
     if (action === 'add_event') {
       const ev = addEvent_(payload);
-      return jsonResponse_({ status: 'ok', event: ev });
+      return jsonResponse_({ status: 'ok', event: ev, data: getFullDashboardData_({ skipCache: true }) });
     }
 
     if (action === 'update_event_status') {
@@ -231,7 +231,11 @@ function doPost(e) {
 
     if (action === 'complete_event') {
       const doneRes = completeEventAndRecord_(payload);
-      return jsonResponse_({ status: doneRes.ok ? 'ok' : 'not_found', ...doneRes });
+      return jsonResponse_({
+        status: doneRes.ok ? 'ok' : 'not_found',
+        ...doneRes,
+        data: doneRes.ok ? getFullDashboardData_({ skipCache: true }) : null
+      });
     }
 
     if (action === 'reload') {
@@ -1225,13 +1229,14 @@ function completeEventAndRecord_(payload) {
   invalidateDashboardCache_();
 
   let txResult = null;
-  if (ev.amount > 0 && ev.type !== 'Sự kiện chung') {
+  const isIncomeCat = ['Đi hát', 'Đi dạy', 'Lương', 'Thưởng', 'Thu nhập khác'].indexOf(ev.category) !== -1;
+  if (ev.amount > 0 && (ev.type !== 'Sự kiện chung' || isIncomeCat)) {
     /* Mã giao dịch cố định theo lịch => bấm "Chốt vào Sổ" nhiều lần cũng chỉ ghi 1 dòng */
     const fromCal = id.indexOf('CALSK-') === 0;
     const txId = fromCal ? id.replace(/^CALSK-/, 'CAL-') : 'CHOT-' + id;
     const existingIds = getExistingTransactionIds_();
     if (!existingIds[txId]) {
-      const isInc = ev.type.indexOf('Thu') !== -1;
+      const isInc = ev.type.indexOf('Thu') !== -1 || (ev.type.indexOf('Chi') === -1 && isIncomeCat);
       const cat = ev.category || (isInc ? 'Thu nhập khác' : 'Khác');
       txResult = addTransaction_({
         id: txId,
