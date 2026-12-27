@@ -7,7 +7,10 @@
    <meta name="theme-color" id="metaThemeColor" content="#061433" />
    <meta name="mobile-web-app-capable" content="yes" />
    <meta name="apple-mobile-web-app-capable" content="yes" />
-   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <link rel="manifest" href="./manifest.json" />
+ <link rel="icon" type="image/png" href="./icon-192.png" />
+ <link rel="apple-touch-icon" href="./icon-192.png" />
    <title>Quản Lý Chi Tiêu Cá Nhân — ChiTiêu AI</title>
    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
    <style>
@@ -2579,7 +2582,7 @@
                            class="text-teal">0 ₫</strong></span>
                   </div>
                   <div class="kpi-value text-teal" id="kpiNetWorth">0 ₫</div>
-                  <div class="kpi-sub" id="kpiNetWorthSub">Tài sản hiện có − Tích luỹ − Chi thực tế − Tổng nợ</div>
+                  <div class="kpi-sub" id="kpiNetWorthSub">Tài sản hiện có − Chi thực tế − Tổng nợ</div>
                </div>
             </div>
 
@@ -2588,8 +2591,7 @@
                   <div class="flex-between" style="flex-wrap:nowrap;">
                      <div style="min-width:0;">
                         <div class="card-title">💎 Cơ cấu Tổng Tài Sản &amp; Tổng Nợ</div>
-                        <div class="card-sub">Tài sản = Thu thực tế + Dư hằng tháng + Tích luỹ • Ròng = Tài sản − Tích
-                           luỹ − Chi − Nợ</div>
+                        <div class="card-sub">Tài sản = Thu thực tế + Dư hằng tháng + Tích luỹ • Ròng = Tài sản − Chi − Nợ</div>
                      </div>
                      <button type="button" class="btn btn-outline btn-sm card-link"
                         style="white-space:nowrap;flex-shrink:0;" data-link="savings" data-target="invListCard">Quản lý
@@ -2603,7 +2605,7 @@
                         mua đàn):</span>
                      <div class="flex-row" style="flex-wrap:nowrap;">
                         <input type="text" inputmode="numeric" id="totalDebtInput" class="input text-right money-input"
-                           style="width:150px;font-weight:800;color:var(--red);" placeholder="9.900.000" />
+                           style="width:150px;font-weight:800;color:var(--red);" placeholder="0" />
                         <button type="button" id="saveTotalDebtBtn" class="btn btn-danger btn-sm"
                            style="white-space:nowrap;">Lưu nợ</button>
                      </div>
@@ -3464,7 +3466,8 @@
          baseSalary: 14000000,
          extraSalary: 3600000,
          customExpectedSalary: 17600000,
-         totalDebt: 9900000,
+         totalDebt: 0,
+         debtManualSet: false,
          investments: [
             {id: 'DT-DEMO-01', date: '2026-12-02', assetType: 'Vàng', status: 'Đã mua', name: 'Nhẫn trơn 9999', quantity: 1, unit: 'chỉ', unitPrice: 8500000, amount: 8500000, currentValue: 8650000, note: 'Dữ liệu mẫu'},
             {id: 'DT-DEMO-02', date: '2026-12-15', assetType: 'Chứng khoán', status: 'Dự kiến', name: 'Quỹ ETF / cổ phiếu', quantity: 0, unit: 'cổ phiếu', unitPrice: 0, amount: 3000000, currentValue: null, note: 'Dữ liệu mẫu'}
@@ -3555,7 +3558,10 @@
             if (typeof p.baseSalary === 'number') state.baseSalary = p.baseSalary;
             if (typeof p.extraSalary === 'number') state.extraSalary = p.extraSalary;
             if (typeof p.customExpectedSalary === 'number') state.customExpectedSalary = p.customExpectedSalary;
-            if (typeof p.totalDebt === 'number') state.totalDebt = p.totalDebt;
+            if (typeof p.totalDebt === 'number') {
+               state.debtManualSet = Boolean(p.debtManualSet);
+               state.totalDebt = (p.totalDebt === 9900000 && !p.debtManualSet) ? 0 : p.totalDebt;
+            }
             if (Array.isArray(p.investments)) state.investments = p.investments;
             if (typeof p.apiUrl === 'string' && p.apiUrl.trim()) state.apiUrl = p.apiUrl.trim();
             if (typeof p.apiKey === 'string') state.apiKey = p.apiKey;
@@ -4289,7 +4295,7 @@
          setMoney('totalDebtInput', totalDebt);
 
          const totalAsset = inc + monthlySurplus + savingsTotal;
-         const netWorth = totalAsset - savingsTotal - exp - totalDebt;
+         const netWorth = totalAsset - exp - totalDebt;
 
          document.getElementById('kpiTotalAsset').textContent = formatVND(totalAsset);
          document.getElementById('kpiTotalAssetMeta').textContent =
@@ -4307,7 +4313,7 @@
          nwEl.textContent = formatVND(netWorth);
          nwEl.className = 'kpi-value ' + (netWorth >= 0 ? 'text-teal' : 'text-red');
          document.getElementById('kpiNetWorthSub').textContent =
-            `Tài sản (${formatVND(totalAsset)}) − Tích luỹ (${formatVND(savingsTotal)}) − Chi (${formatVND(exp)}) − Nợ (${formatVND(totalDebt)})`;
+            `Tài sản (${formatVND(totalAsset)}) − Chi (${formatVND(exp)}) − Nợ (${formatVND(totalDebt)})`;
 
          // Thanh tỷ trọng & chi tiết 3 nguồn tài sản bên cột phải 60%
          const posBase = Math.max(1, Math.max(0, inc) + Math.max(0, monthlySurplus) + Math.max(0, savingsTotal));
@@ -5718,6 +5724,7 @@
          document.getElementById('saveTotalDebtBtn').addEventListener('click', () => {
             const val = Math.max(0, getMoney('totalDebtInput'));
             state.totalDebt = val;
+            state.debtManualSet = true;
             saveState();
             renderAll();
             showToast(`✅ Đã cập nhật Tổng nợ: ${formatVND(val)}`, 'ok');
@@ -5993,6 +6000,36 @@
          syncFromApi({silent: true});
       });
    </script>
+
+<script>
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (document.getElementById('pwaInstallBannerBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'pwaInstallBannerBtn';
+    btn.type = 'button';
+    btn.textContent = '📲 Cài App';
+    btn.style.cssText = 'position:fixed;right:14px;bottom:16px;z-index:9999;padding:10px 14px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#0f766e;color:#fff;font-weight:700;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,0.35);cursor:pointer;';
+    btn.addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () {
+        deferredPrompt = null;
+        if (btn.parentNode) btn.parentNode.removeChild(btn);
+      });
+    });
+    document.body.appendChild(btn);
+  });
+})();
+</script>
 </body>
 
 </html>
