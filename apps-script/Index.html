@@ -3759,9 +3759,10 @@
                const act = payload.action;
                if (act === 'add_transaction') return await runGas('apiAddTransaction', payload);
                if (act === 'update_transaction') return await runGas('apiUpdateTransaction', payload);
-               if (act === 'delete_transaction') return await runGas('apiDeleteTransaction', payload.id);
+               if (act === 'delete_transaction') return await runGas('apiDeleteTransaction', payload.id, payload.tx || payload);
                if (act === 'add_event') return await runGas('apiAddEvent', payload);
                if (act === 'complete_event') return await runGas('apiCompleteEvent', payload.id);
+               if (act === 'update_event_status') return await runGas('apiUpdateEventStatus', payload.id, payload.status);
                if (act === 'delete_event') return await runGas('apiDeleteEvent', payload.id);
                if (act === 'update_budgets') return await runGas('apiUpdateBudgets', payload.budgets, payload.totalLimit);
                if (act === 'update_luong_phanbo') return await runGas('apiUpdateLuongPhanBo', payload);
@@ -3897,15 +3898,28 @@
          showToast(`Đã ghi ${newTx.type}: ${newTx.category} (${formatVND(newTx.amount)})`, 'ok');
          if (newTx.type === 'Chi tiêu') warnIfCrossedLimit(before, getBudgetStatus(newTx.month), newTx);
          if (hasGasBridge() || state.apiUrl) {
-            await postToApi({action: 'add_transaction', ...newTx});
+            const res = await postToApi({action: 'add_transaction', ...newTx});
+            if (res && res.data) applyServerDashboardData(res.data);
          }
       }
 
       async function deleteTransaction(id) {
-         state.transactions = state.transactions.filter(t => t.id !== id);
+         const targetTx = state.transactions.find(t => String(t.id) === String(id)) || null;
+         state.transactions = state.transactions.filter(t => String(t.id) !== String(id));
          saveState(); renderAll();
-         showToast('Đã xóa giao dịch.', 'info');
-         if (hasGasBridge() || state.apiUrl) await postToApi({action: 'delete_transaction', id});
+         if (hasGasBridge() || state.apiUrl) {
+            const res = await postToApi({action: 'delete_transaction', id, tx: targetTx});
+            if (res && res.status === 'ok') {
+               if (res.data) applyServerDashboardData(res.data);
+               showToast('✅ Đã xóa giao dịch trên Google Sheet.', 'ok');
+            } else if (res && res.status === 'not_found') {
+               showToast('⚠️ Không tìm thấy dòng này trên Google Sheet (đã xóa trên máy, hãy bấm Làm mới).', 'warn');
+            } else {
+               showToast('⚠️ Lỗi kết nối Google Sheet khi xóa giao dịch.', 'err');
+            }
+         } else {
+            showToast('Đã xóa giao dịch.', 'info');
+         }
       }
 
       function openEditTxModal(id) {

@@ -189,8 +189,8 @@ function doPost(e) {
     const action = payload.action || 'add_transaction';
 
     if (action === 'add_transaction') {
-      const result = addTransaction_(payload);
-      return jsonResponse_({ status: 'ok', ...result });
+      const added = addTransaction_(payload);
+      return jsonResponse_({ status: 'ok', ...added, data: getFullDashboardData_({ skipCache: true }) });
     }
 
     if (action === 'update_transaction') {
@@ -199,8 +199,12 @@ function doPost(e) {
     }
 
     if (action === 'delete_transaction') {
-      const deleted = deleteTransaction_(payload.id);
-      return jsonResponse_({ status: deleted ? 'ok' : 'not_found', id: payload.id });
+      const deleted = deleteTransaction_(payload.id, payload.tx || payload);
+      return jsonResponse_({
+        status: deleted ? 'ok' : 'not_found',
+        id: payload.id,
+        data: deleted ? getFullDashboardData_({ skipCache: true }) : null
+      });
     }
 
     if (action === 'update_budgets') {
@@ -420,17 +424,46 @@ function updateTransaction_(payload) {
   return { ok: false, message: 'Không tìm thấy giao dịch cần điều chỉnh.' };
 }
 
-function deleteTransaction_(id) {
-  if (!id) return false;
+function deleteTransaction_(id, fallbackTx) {
+  const targetId = String(id || '').trim();
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.TRANSACTIONS);
+  if (!sheet) return false;
   const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(id)) {
-      sheet.deleteRow(i + 1);
-      invalidateDashboardCache_();
-      return true;
+
+  if (targetId) {
+    for (let i = values.length - 1; i >= 1; i--) {
+      if (String(values[i][0] || '').trim() === targetId) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        invalidateDashboardCache_();
+        return true;
+      }
     }
   }
+
+  if (fallbackTx && fallbackTx.date && fallbackTx.amount !== undefined) {
+    const fDate = String(fallbackTx.date || '').trim();
+    const fType = String(fallbackTx.type || '').trim();
+    const fCat = String(fallbackTx.category || '').trim();
+    const fAmt = Number(fallbackTx.amount || 0);
+    const fNote = String(fallbackTx.note || '').trim();
+    for (let i = values.length - 1; i >= 1; i--) {
+      const r = values[i];
+      if (
+        fastDateVN_(r[1]) === fDate &&
+        String(r[4] || '').trim() === fType &&
+        String(r[5] || '').trim() === fCat &&
+        Number(r[6] || 0) === fAmt &&
+        (!fNote || String(r[7] || '').trim() === fNote)
+      ) {
+        sheet.deleteRow(i + 1);
+        SpreadsheetApp.flush();
+        invalidateDashboardCache_();
+        return true;
+      }
+    }
+  }
+
   return false;
 }
 
@@ -1597,7 +1630,7 @@ function apiQuickReload(options) {
 }
 
 function apiAddTransaction(payload) {
-  return { status: 'ok', ...addTransaction_(payload) };
+  return { status: 'ok', ...addTransaction_(payload), data: getFullDashboardData_({ skipCache: true }) };
 }
 
 function apiUpdateTransaction(payload) {
@@ -1605,8 +1638,9 @@ function apiUpdateTransaction(payload) {
   return { status: res.ok ? 'ok' : 'not_found', ...res, data: getFullDashboardData_({ skipCache: true }) };
 }
 
-function apiDeleteTransaction(id) {
-  return { status: deleteTransaction_(id) ? 'ok' : 'not_found', id: id };
+function apiDeleteTransaction(id, fallbackTx) {
+  const ok = deleteTransaction_(id, fallbackTx);
+  return { status: ok ? 'ok' : 'not_found', id: id, data: ok ? getFullDashboardData_({ skipCache: true }) : null };
 }
 
 function apiAddEvent(payload) {
